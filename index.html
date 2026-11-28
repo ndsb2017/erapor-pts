@@ -765,7 +765,7 @@
             }
 
             function logout() {
-                Swal.fire({ title: 'Keluar Sistem?', icon: 'question', showCancelButton: true, confirmButtonColor: '#0f172a', confirmButtonText: 'Ya' }).then((res) => {
+                Swal.fire({ title: 'Keluar Sistem?', icon: 'question', showCancelButton: true, confirmButtonColor: '#e11d48', cancelButtonColor: '#10b981', confirmButtonText: 'Ya' }).then((res) => {
                     if (res.isConfirmed) {
                         currentUser = null; globalData = { settings: {}, users: [], siswa: [], mapel: [], nilai: [], kelas: [], penugasan: [], presensi: [] };
                         document.getElementById('appWrapper').classList.add('hidden'); document.getElementById('loginPage').classList.remove('hidden');
