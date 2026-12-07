@@ -31,6 +31,8 @@
             throw lastErr || new Error("Gagal terhubung ke server.");
         }
 
+        let fbServerSupportsPatch = false;
+
         const db = {
             ref: function(path) {
                 const cleanPath = (path || "").replace(/^\/+|\/+$/g, "");
@@ -50,6 +52,9 @@
                             cache: 'no-store'
                         });
                         const json = await res.json().catch(() => ({}));
+                        if (json && Number(json.apiVersion) >= 2) {
+                            fbServerSupportsPatch = true;
+                        }
                         if (!res.ok || json.success === false) {
                             throw new Error(json.message || ("Gagal membaca data (HTTP " + res.status + ")"));
                         }
@@ -68,18 +73,51 @@
                         return json;
                     },
                     update: async function(patchData, opts) {
-                        const fetchOpts = {
-                            method: 'PATCH',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ path: cleanPath, data: patchData })
-                        };
-                        if (opts && opts.keepalive) fetchOpts.keepalive = true;
-                        const res = await fetchApiWithRetry('/api/fb', fetchOpts);
-                        const json = await res.json().catch(() => ({}));
-                        if (!res.ok || json.success === false) {
-                            throw new Error(json.message || ("Gagal menyimpan parsial data (HTTP " + res.status + ")"));
+                        const entries = Object.entries(patchData || {});
+                        if (entries.length === 0) return { success: true, patchedKeys: 0 };
+
+                        // Mode cepat (1 request atomik via POST method:'PATCH' ke api/fb.js v2)
+                        if (fbServerSupportsPatch) {
+                            const fetchOpts = {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ method: 'PATCH', path: cleanPath, data: patchData })
+                            };
+                            if (opts && opts.keepalive) fetchOpts.keepalive = true;
+                            const res = await fetchApiWithRetry('/api/fb', fetchOpts);
+                            const json = await res.json().catch(() => ({}));
+                            if (res.ok && json.success !== false) {
+                                return json;
+                            }
+                            // Jika server masih versi lama / menolak method, otomatis fallback aman per-key PUT
+                            if (res.status === 405 || res.status === 400) {
+                                fbServerSupportsPatch = false;
+                            } else {
+                                throw new Error(json.message || ("Gagal menyimpan parsial data (HTTP " + res.status + ")"));
+                            }
                         }
-                        return json;
+
+                        // Fallback aman 100% kompatibel api/fb.js versi lama: PUT atomik ke masing-masing sub-path (cleanPath/childKey)
+                        // Tidak pernah menimpa node induk (/nilai atau /presensi) dan tidak pernah kena 405 Method tidak diizinkan!
+                        const batchSize = (opts && opts.keepalive) ? entries.length : 8;
+                        for (let i = 0; i < entries.length; i += batchSize) {
+                            const chunk = entries.slice(i, i + batchSize);
+                            await Promise.all(chunk.map(async ([childKey, childVal]) => {
+                                const childPath = cleanPath + '/' + childKey;
+                                const putOpts = {
+                                    method: 'PUT',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ path: childPath, data: childVal })
+                                };
+                                if (opts && opts.keepalive) putOpts.keepalive = true;
+                                const res = await fetchApiWithRetry('/api/fb', putOpts);
+                                const json = await res.json().catch(() => ({}));
+                                if (!res.ok || json.success === false) {
+                                    throw new Error(json.message || ("Gagal menyimpan data " + childKey + " (HTTP " + res.status + ")"));
+                                }
+                            }));
+                        }
+                        return { success: true, patchedKeys: entries.length, mode: 'subpath-put' };
                     }
                 };
             }
@@ -997,6 +1035,7 @@
             // ENGINE PENYIMPANAN AMAN ANTI-BENTROK (ATOMIC PATCH) & AUTOSAVE
             // =========================================================
             let dirtyNilaiMap = new Map();
+            let syncedNilaiSignatures = new Map();
             let autosaveDebounceTimer = null;
             let autosaveRetryTimer = null;
             let autosaveRetryCount = 0;
@@ -1202,8 +1241,9 @@
                 const run = (async () => {
                     try {
                         await db.ref('nilai').update(patchPayload, { keepalive: Boolean(opts.useKeepalive) });
-                        // Hapus hanya entry yang belum berubah lagi selama proses pengiriman
+                        // Hapus hanya entry yang belum berubah lagi selama proses pengiriman & catat sebagai tersinkron
                         snapshotEntries.forEach(([idNilai, sentRow]) => {
+                            syncedNilaiSignatures.set(idNilai, JSON.stringify(sentRow));
                             if (dirtyNilaiMap.get(idNilai) === sentRow) {
                                 dirtyNilaiMap.delete(idNilai);
                             }
@@ -1309,6 +1349,8 @@
                     globalData.siswa = data.siswa ? Object.values(data.siswa).filter(x => x !== null) : [];
                     globalData.mapel = data.mapel ? Object.values(data.mapel).filter(x => x !== null) : [];
                     globalData.nilai = normalizeKeyedRowsClient(data.nilai, r => (r[1] != null && r[3] != null) ? `${r[1]}_${r[3]}` : String(r[0] || ''));
+                    syncedNilaiSignatures = new Map();
+                    globalData.nilai.forEach(r => { if (Array.isArray(r) && r[0]) syncedNilaiSignatures.set(String(r[0]), JSON.stringify(r)); });
                     globalData.kelas = data.kelas ? Object.values(data.kelas).filter(x => x !== null) : [];
                     globalData.penugasan = data.penugasan ? Object.values(data.penugasan).filter(x => x !== null) : [];
                     globalData.presensi = normalizeKeyedRowsClient(data.presensi, r => r[0] != null ? String(r[0]) : '');
@@ -1372,6 +1414,7 @@
                         }
                         closeMobileSidebar();
                         dirtyNilaiMap.clear();
+                        syncedNilaiSignatures.clear();
                         activeFormMapel = ""; activeFormKelas = "";
                         currentUser = null; globalData = { settings: {}, users: [], siswa: [], mapel: [], nilai: [], kelas: [], penugasan: [], presensi: [] }; rebuildDataIndexes();
                         document.getElementById('appWrapper').classList.add('hidden'); document.getElementById('loginPage').classList.remove('hidden');
@@ -1578,9 +1621,13 @@
                 document.querySelectorAll('.student-row').forEach(row => {
                     const rowData = buildNilaiRowFromTr(row, kelas, mapel);
                     upsertNilaiRowInMemory(rowData);
-                    dirtyNilaiMap.set(rowData[0], rowData);
-                    sentSnapshot.set(rowData[0], rowData);
-                    patchPayload[makeSafeFirebaseKey('n_', rowData[0])] = rowData;
+                    const sig = JSON.stringify(rowData);
+                    const alreadySynced = (syncedNilaiSignatures.get(rowData[0]) === sig) && !dirtyNilaiMap.has(rowData[0]);
+                    if (!alreadySynced) {
+                        dirtyNilaiMap.set(rowData[0], rowData);
+                        sentSnapshot.set(rowData[0], rowData);
+                        patchPayload[makeSafeFirebaseKey('n_', rowData[0])] = rowData;
+                    }
                 });
                 // Sertakan pula perubahan kelas lain yang mungkin masih antri di dirtyNilaiMap
                 dirtyNilaiMap.forEach((rowData, idNilai) => {
@@ -1592,8 +1639,12 @@
                 savePendingDraftsToStorage();
 
                 try {
-                    await db.ref('nilai').update(patchPayload);
+                    const keysToSave = Object.keys(patchPayload);
+                    if (keysToSave.length > 0) {
+                        await db.ref('nilai').update(patchPayload);
+                    }
                     sentSnapshot.forEach((sentRow, idNilai) => {
+                        syncedNilaiSignatures.set(idNilai, JSON.stringify(sentRow));
                         if (dirtyNilaiMap.get(idNilai) === sentRow) dirtyNilaiMap.delete(idNilai);
                     });
                     autosaveRetryCount = 0;
@@ -1601,7 +1652,7 @@
                     lastAutosaveTimeStr = formatJamSekarang();
                     setAutosaveStatus('saved', `Semua nilai tersimpan (${lastAutosaveTimeStr})`);
                     showLoading(false);
-                    Swal.fire({icon: 'success', title: 'Tersimpan', text: 'Nilai kelas tersimpan aman di Firebase.', timer: 1500, showConfirmButton: false});
+                    Swal.fire({icon: 'success', title: 'Tersimpan', text: keysToSave.length > 0 ? 'Nilai kelas tersimpan aman di Firebase.' : 'Seluruh nilai kelas sudah tersimpan aman di Firebase.', timer: 1400, showConfirmButton: false});
                 } catch (err) {
                     setAutosaveStatus('retrying', 'Gagal terhubung — draft aman lokal, mencoba ulang...');
                     handleDbError(err);
