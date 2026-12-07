@@ -13,12 +13,39 @@
     
     <!-- Proxy Firebase & Auth Aman via Vercel Serverless API (/api/fb & /api/auth) -->
     <script>
+        async function fetchApiWithRetry(url, options, maxRetries = 2) {
+            const allowRetry = !(options && options.keepalive);
+            const attempts = allowRetry ? maxRetries : 0;
+            let lastErr = null;
+            for (let i = 0; i <= attempts; i++) {
+                try {
+                    const res = await fetch(url, options);
+                    if (res.ok || (res.status < 500 && res.status !== 429) || i === attempts) return res;
+                    lastErr = new Error("Server sibuk (HTTP " + res.status + ")");
+                } catch (err) {
+                    lastErr = err;
+                    if (i === attempts) throw err;
+                }
+                await new Promise(r => setTimeout(r, i === 0 ? 250 : 600));
+            }
+            throw lastErr || new Error("Gagal terhubung ke server.");
+        }
+
         const db = {
             ref: function(path) {
                 const cleanPath = (path || "").replace(/^\/+|\/+$/g, "");
                 return {
-                    once: async function() {
-                        const res = await fetch('/api/fb?path=' + encodeURIComponent(cleanPath), {
+                    once: async function(eventType, queryParams) {
+                        const params = new URLSearchParams();
+                        params.set('path', cleanPath);
+                        if (queryParams && typeof queryParams === 'object') {
+                            Object.keys(queryParams).forEach(k => {
+                                if (queryParams[k] !== undefined && queryParams[k] !== null && queryParams[k] !== '') {
+                                    params.set(k, String(queryParams[k]));
+                                }
+                            });
+                        }
+                        const res = await fetchApiWithRetry('/api/fb?' + params.toString(), {
                             method: 'GET',
                             cache: 'no-store'
                         });
@@ -29,7 +56,7 @@
                         return { val: () => json.data };
                     },
                     set: async function(data) {
-                        const res = await fetch('/api/fb', {
+                        const res = await fetchApiWithRetry('/api/fb', {
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({ path: cleanPath, data: data })
@@ -37,6 +64,20 @@
                         const json = await res.json().catch(() => ({}));
                         if (!res.ok || json.success === false) {
                             throw new Error(json.message || ("Gagal menyimpan data (HTTP " + res.status + ")"));
+                        }
+                        return json;
+                    },
+                    update: async function(patchData, opts) {
+                        const fetchOpts = {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ path: cleanPath, data: patchData })
+                        };
+                        if (opts && opts.keepalive) fetchOpts.keepalive = true;
+                        const res = await fetchApiWithRetry('/api/fb', fetchOpts);
+                        const json = await res.json().catch(() => ({}));
+                        if (!res.ok || json.success === false) {
+                            throw new Error(json.message || ("Gagal menyimpan parsial data (HTTP " + res.status + ")"));
                         }
                         return json;
                     }
@@ -230,29 +271,33 @@
 
                     <div id="view-input-nilai" class="view-section hidden">
                         <div class="bg-white rounded-2xl md:rounded-3xl shadow-sm border border-slate-100 p-4 sm:p-6 md:p-8 mb-6">
-                            <div class="flex items-center justify-between mb-5 md:mb-6">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 md:mb-6">
                                 <div class="flex items-center">
                                     <div class="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center mr-3 shrink-0"><i class="fa-solid fa-pen-to-square text-emerald-600"></i></div>
                                     <h3 class="text-lg md:text-xl font-bold text-slate-800 tracking-tight">Form Input Nilai PTS</h3>
+                                </div>
+                                <div id="autosaveStatusBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto transition-colors">
+                                    <i class="fa-solid fa-cloud text-emerald-500"></i>
+                                    <span>Autosave Aktif</span>
                                 </div>
                             </div>
                             
                             <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-6 md:mb-8 bg-slate-50 p-4 md:p-5 rounded-2xl border border-slate-100 items-end">
                                 <div class="md:col-span-6 xl:col-span-3">
                                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Pilih Mata Pelajaran</label>
-                                    <select id="inputMapelGuru" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 font-medium text-slate-700 bg-white shadow-sm" onchange="renderDropdownKelasGuru(this.value); document.getElementById('areaInputNilai').classList.add('hidden');">
+                                    <select id="inputMapelGuru" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 font-medium text-slate-700 bg-white shadow-sm" onchange="onFilterInputNilaiChanged(true)">
                                     </select>
                                 </div>
                                 <div class="md:col-span-6 xl:col-span-3">
                                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Pilih Kelas</label>
-                                    <select id="filterKelasGuru" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 font-medium text-slate-700 bg-white shadow-sm" onchange="document.getElementById('areaInputNilai').classList.add('hidden')">
+                                    <select id="filterKelasGuru" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 font-medium text-slate-700 bg-white shadow-sm" onchange="onFilterInputNilaiChanged(false)">
                                         <option value="">-- Tentukan Kelas --</option>
                                     </select>
                                 </div>
-                                <div class="md:col-span-12 xl:col-span-6 flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
-                                    <button onclick="renderFormInputNilai()" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2.5 min-h-[44px] rounded-xl transition-colors shadow-md flex items-center justify-center w-full whitespace-nowrap"><i class="fa-solid fa-magnifying-glass mr-2"></i> Tampilkan</button>
-                                    <button onclick="bukaModalUploadNilai()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 min-h-[44px] rounded-xl transition-colors shadow-md flex items-center justify-center w-full whitespace-nowrap"><i class="fa-solid fa-file-excel mr-2"></i> Upload Excel</button>
-                                    <button onclick="bukaModalDownloadNilai()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2.5 min-h-[44px] rounded-xl transition-colors shadow-md flex items-center justify-center w-full whitespace-nowrap"><i class="fa-solid fa-file-arrow-down mr-2"></i> Download Excel</button>
+                                <div class="md:col-span-12 xl:col-span-6 flex flex-col sm:flex-row items-stretch sm:items-end gap-2 min-w-0">
+                                    <button onclick="renderFormInputNilai()" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm px-3 py-2.5 min-h-[44px] rounded-xl transition-colors shadow-md flex items-center justify-center w-full whitespace-nowrap"><i class="fa-solid fa-magnifying-glass mr-1.5"></i> Tampilkan</button>
+                                    <button onclick="bukaModalUploadNilai()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-3 py-2.5 min-h-[44px] rounded-xl transition-colors shadow-md flex items-center justify-center w-full whitespace-nowrap"><i class="fa-solid fa-file-excel mr-1.5"></i> Upload Excel</button>
+                                    <button onclick="bukaModalDownloadNilai()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-3 py-2.5 min-h-[44px] rounded-xl transition-colors shadow-md flex items-center justify-center w-full whitespace-nowrap"><i class="fa-solid fa-file-arrow-down mr-1.5"></i> Download Excel</button>
                                 </div>
                             </div>
 
@@ -264,8 +309,9 @@
                                         <tbody id="tbodyInputNilai" class="divide-y divide-slate-100 bg-white"></tbody>
                                     </table>
                                 </div>
-                                <div class="mt-6 md:mt-8 flex justify-end">
-                                    <button onclick="simpanNilai()" class="w-full sm:w-auto justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg shadow-emerald-200 transition-colors flex items-center"><i class="fa-solid fa-floppy-disk mr-2 text-lg"></i> SIMPAN NILAI KELAS</button>
+                                <div class="mt-6 md:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                                    <p class="text-xs text-slate-500 flex items-center"><i class="fa-solid fa-shield-check text-emerald-500 mr-2"></i>Setiap perubahan nilai &amp; sikap otomatis tersimpan aman ke Firebase tanpa bentrok antar guru.</p>
+                                    <button onclick="simpanNilai()" class="w-full sm:w-auto justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg shadow-emerald-200 transition-colors flex items-center shrink-0"><i class="fa-solid fa-floppy-disk mr-2 text-lg"></i> SIMPAN NILAI KELAS</button>
                                 </div>
                             </div>
                         </div>
@@ -947,20 +993,336 @@
                 if (e.key === 'Escape') { closeMobileSidebar(); tutupSemuaModal(); }
             });
 
+            // =========================================================
+            // ENGINE PENYIMPANAN AMAN ANTI-BENTROK (ATOMIC PATCH) & AUTOSAVE
+            // =========================================================
+            let dirtyNilaiMap = new Map();
+            let autosaveDebounceTimer = null;
+            let autosaveRetryTimer = null;
+            let autosaveRetryCount = 0;
+            let isAutosaving = false;
+            let currentFlushPromise = null;
+            let needsAnotherFlush = false;
+            let lastAutosaveTimeStr = "";
+
+            function makeSafeFirebaseKey(prefix, rawKey) {
+                const encoded = Array.from(String(rawKey == null ? '' : rawKey)).map(ch => {
+                    if (/^[A-Za-z0-9-]$/.test(ch)) return ch;
+                    return '_' + ch.codePointAt(0).toString(16).toUpperCase() + '_';
+                }).join('');
+                return prefix + encoded;
+            }
+
+            function getLogoSignature(logoStr) {
+                if (!logoStr || typeof logoStr !== 'string' || logoStr.length < 50) return '';
+                return `${logoStr.length}_${logoStr.slice(0, 24)}_${logoStr.slice(-24)}`;
+            }
+
+            function normalizeKeyedRowsClient(raw, getId) {
+                if (!raw) return [];
+                const map = new Map();
+                if (Array.isArray(raw)) {
+                    for (let i = 0; i < raw.length; i++) {
+                        const row = raw[i];
+                        if (!Array.isArray(row)) continue;
+                        const id = getId(row);
+                        if (id) map.set(id, row);
+                    }
+                    return Array.from(map.values());
+                }
+                if (typeof raw === 'object') {
+                    const keys = Object.keys(raw);
+                    const numericKeys = [], stringKeys = [];
+                    for (let i = 0; i < keys.length; i++) {
+                        if (/^\d+$/.test(keys[i])) numericKeys.push(keys[i]);
+                        else stringKeys.push(keys[i]);
+                    }
+                    numericKeys.sort((a, b) => Number(a) - Number(b));
+                    for (let i = 0; i < numericKeys.length; i++) {
+                        const row = raw[numericKeys[i]];
+                        if (!Array.isArray(row)) continue;
+                        const id = getId(row);
+                        if (id) map.set(id, row);
+                    }
+                    for (let i = 0; i < stringKeys.length; i++) {
+                        const row = raw[stringKeys[i]];
+                        if (!Array.isArray(row)) continue;
+                        const id = getId(row);
+                        if (id) map.set(id, row);
+                    }
+                    return Array.from(map.values());
+                }
+                return [];
+            }
+
+            function getPendingDraftStorageKey() {
+                return currentUser && currentUser.username ? `erapor_pending_nilai_${currentUser.username}` : null;
+            }
+
+            function savePendingDraftsToStorage() {
+                const key = getPendingDraftStorageKey();
+                if (!key) return;
+                try {
+                    if (dirtyNilaiMap.size === 0) {
+                        localStorage.removeItem(key);
+                    } else {
+                        const obj = {};
+                        dirtyNilaiMap.forEach((rowData, idNilai) => { obj[idNilai] = rowData; });
+                        localStorage.setItem(key, JSON.stringify(obj));
+                    }
+                } catch (e) {}
+            }
+
+            function recoverPendingLocalDrafts() {
+                const key = getPendingDraftStorageKey();
+                if (!key) return 0;
+                try {
+                    const raw = localStorage.getItem(key);
+                    if (!raw) return 0;
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || typeof parsed !== 'object') return 0;
+                    let recovered = 0;
+                    Object.keys(parsed).forEach((idNilai) => {
+                        const rowData = parsed[idNilai];
+                        if (Array.isArray(rowData) && rowData.length >= 11) {
+                            upsertNilaiRowInMemory(rowData);
+                            dirtyNilaiMap.set(idNilai, rowData);
+                            recovered++;
+                        }
+                    });
+                    return recovered;
+                } catch (e) {
+                    return 0;
+                }
+            }
+
+            function formatJamSekarang() {
+                return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            }
+
+            function setAutosaveStatus(state, customText) {
+                const badge = document.getElementById('autosaveStatusBadge');
+                if (!badge) return;
+                const styles = {
+                    idle: { cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: 'fa-solid fa-cloud text-emerald-500', text: customText || 'Autosave Aktif' },
+                    pending: { cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: 'fa-solid fa-clock text-amber-500', text: customText || `Menunggu simpan (${dirtyNilaiMap.size} siswa)...` },
+                    saving: { cls: 'bg-blue-50 text-blue-700 border-blue-200', icon: 'fa-solid fa-arrows-rotate fa-spin text-blue-600', text: customText || 'Menyimpan otomatis...' },
+                    saved: { cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: 'fa-solid fa-circle-check text-emerald-600', text: customText || `Tersimpan otomatis (${lastAutosaveTimeStr || formatJamSekarang()})` },
+                    retrying: { cls: 'bg-rose-50 text-rose-700 border-rose-200', icon: 'fa-solid fa-triangle-exclamation text-rose-500', text: customText || 'Koneksi terganggu — tersimpan lokal, mencoba ulang...' }
+                };
+                const st = styles[state] || styles.idle;
+                badge.className = `inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border self-start sm:self-auto transition-colors ${st.cls}`;
+                badge.innerHTML = `<i class="${st.icon}"></i><span>${st.text}</span>`;
+            }
+
+            function upsertNilaiRowInMemory(rowData) {
+                if (!globalData.nilai) globalData.nilai = [];
+                const idNilai = String(rowData[0]);
+                const existingIndex = dataIndex.nilaiIndexById.has(idNilai) ? dataIndex.nilaiIndexById.get(idNilai) : -1;
+                if (existingIndex > -1) {
+                    globalData.nilai[existingIndex] = rowData;
+                } else {
+                    dataIndex.nilaiIndexById.set(idNilai, globalData.nilai.length);
+                    globalData.nilai.push(rowData);
+                }
+                const nis = String(rowData[1] == null ? '' : rowData[1]);
+                const kelas = String(rowData[2] == null ? '' : rowData[2]);
+                const mapel = String(rowData[3] == null ? '' : rowData[3]);
+                dataIndex.nilaiByKey.set(nis + '||' + mapel, rowData);
+                const kmKey = kelas + '||' + mapel;
+                const list = dataIndex.nilaiByKelasMapel.get(kmKey) || [];
+                const idxInList = list.findIndex(x => String(x[0]) === idNilai);
+                if (idxInList > -1) list[idxInList] = rowData;
+                else { list.push(rowData); dataIndex.nilaiByKelasMapel.set(kmKey, list); }
+            }
+
+            function buildNilaiRowFromTr(tr, kelas, mapel) {
+                const nis = String(tr.dataset.nis || '');
+                const selSikap = tr.querySelector('select[data-type="sikap"]');
+                const sikap = selSikap ? selSikap.value : '-';
+                const existing = dataIndex.nilaiByKey.get(nis + '||' + mapel);
+                const pVals = [];
+                let sum = 0, count = 0;
+                for (let i = 1; i <= 10; i++) {
+                    const inp = tr.querySelector(`input[data-type="p${i}"]`);
+                    let val = "";
+                    if (inp) {
+                        val = String(inp.value).trim();
+                    } else if (existing) {
+                        const exVal = i <= 4 ? existing[3 + i] : existing[6 + i];
+                        val = (exVal !== undefined && exVal !== null) ? String(exVal) : "";
+                    }
+                    pVals.push(val);
+                    const norm = val.replace(',', '.');
+                    if (norm !== '*' && norm !== '') {
+                        const v = parseFloat(norm);
+                        if (!isNaN(v)) { sum += v; count++; }
+                    }
+                }
+                const rata = count > 0 ? (sum / count).toFixed(2) : 0;
+                const idNilai = nis + "_" + mapel;
+                const guruNama = currentUser ? currentUser.nama : '';
+                return [idNilai, nis, kelas, mapel, pVals[0], pVals[1], pVals[2], pVals[3], rata, guruNama, sikap, pVals[4], pVals[5], pVals[6], pVals[7], pVals[8], pVals[9]];
+            }
+
+            function queueRowForAutosave(tr, debounceMs = 850) {
+                if (!tr || !activeFormKelas || !activeFormMapel || !currentUser) return;
+                const rowData = buildNilaiRowFromTr(tr, activeFormKelas, activeFormMapel);
+                upsertNilaiRowInMemory(rowData);
+                dirtyNilaiMap.set(rowData[0], rowData);
+                savePendingDraftsToStorage();
+                setAutosaveStatus('pending', `Menyimpan otomatis (${dirtyNilaiMap.size} siswa)...`);
+
+                if (autosaveDebounceTimer) clearTimeout(autosaveDebounceTimer);
+                autosaveDebounceTimer = setTimeout(() => {
+                    autosaveDebounceTimer = null;
+                    flushDirtyNilai({ silent: true });
+                }, debounceMs);
+            }
+
+            async function flushDirtyNilai(opts = {}) {
+                if (autosaveDebounceTimer) { clearTimeout(autosaveDebounceTimer); autosaveDebounceTimer = null; }
+                if (autosaveRetryTimer) { clearTimeout(autosaveRetryTimer); autosaveRetryTimer = null; }
+                if (!currentUser || dirtyNilaiMap.size === 0) return true;
+
+                if (isAutosaving) {
+                    needsAnotherFlush = true;
+                    return currentFlushPromise || true;
+                }
+
+                const snapshotEntries = Array.from(dirtyNilaiMap.entries());
+                const patchPayload = {};
+                snapshotEntries.forEach(([idNilai, rowData]) => {
+                    patchPayload[makeSafeFirebaseKey('n_', idNilai)] = rowData;
+                });
+
+                isAutosaving = true;
+                setAutosaveStatus('saving', `Menyimpan ${snapshotEntries.length} nilai ke Firebase...`);
+
+                const run = (async () => {
+                    try {
+                        await db.ref('nilai').update(patchPayload, { keepalive: Boolean(opts.useKeepalive) });
+                        // Hapus hanya entry yang belum berubah lagi selama proses pengiriman
+                        snapshotEntries.forEach(([idNilai, sentRow]) => {
+                            if (dirtyNilaiMap.get(idNilai) === sentRow) {
+                                dirtyNilaiMap.delete(idNilai);
+                            }
+                        });
+                        autosaveRetryCount = 0;
+                        savePendingDraftsToStorage();
+                        lastAutosaveTimeStr = formatJamSekarang();
+                        if (dirtyNilaiMap.size === 0) {
+                            setAutosaveStatus('saved', `Tersimpan otomatis (${lastAutosaveTimeStr})`);
+                        }
+                        return true;
+                    } catch (err) {
+                        autosaveRetryCount++;
+                        savePendingDraftsToStorage();
+                        const delayMs = Math.min(10000, autosaveRetryCount === 1 ? 2000 : (autosaveRetryCount === 2 ? 5000 : 10000));
+                        setAutosaveStatus('retrying', `Koneksi terganggu — draft aman lokal, coba lagi...`);
+                        if (!opts.useKeepalive) {
+                            autosaveRetryTimer = setTimeout(() => {
+                                autosaveRetryTimer = null;
+                                flushDirtyNilai({ silent: true });
+                            }, delayMs);
+                        }
+                        if (!opts.silent) throw err;
+                        return false;
+                    } finally {
+                        isAutosaving = false;
+                        currentFlushPromise = null;
+                        if (needsAnotherFlush || (dirtyNilaiMap.size > 0 && autosaveRetryCount === 0)) {
+                            needsAnotherFlush = false;
+                            if (!opts.useKeepalive) setTimeout(() => flushDirtyNilai({ silent: true }), 80);
+                        }
+                    }
+                })();
+                currentFlushPromise = run;
+                return run;
+            }
+
+            function onFilterInputNilaiChanged(isMapelChanged) {
+                if (dirtyNilaiMap.size > 0) flushDirtyNilai({ silent: true });
+                if (isMapelChanged) {
+                    const mapelEl = document.getElementById('inputMapelGuru');
+                    renderDropdownKelasGuru(mapelEl ? mapelEl.value : '');
+                    activeFormMapel = "";
+                    activeFormKelas = "";
+                    document.getElementById('areaInputNilai').classList.add('hidden');
+                    return;
+                }
+                const kelasVal = document.getElementById('filterKelasGuru') ? document.getElementById('filterKelasGuru').value : '';
+                if (kelasVal) {
+                    renderFormInputNilai();
+                } else {
+                    activeFormMapel = "";
+                    activeFormKelas = "";
+                    document.getElementById('areaInputNilai').classList.add('hidden');
+                }
+            }
+
+            // Sinkronisasi otomatis saat tab ditutup/berpindah atau koneksi kembali online
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden' && dirtyNilaiMap.size > 0) {
+                    flushDirtyNilai({ silent: true, useKeepalive: true });
+                }
+            });
+            window.addEventListener('pagehide', () => {
+                if (dirtyNilaiMap.size > 0) {
+                    flushDirtyNilai({ silent: true, useKeepalive: true });
+                }
+            });
+            window.addEventListener('beforeunload', (e) => {
+                if (dirtyNilaiMap.size > 0 || isAutosaving) {
+                    flushDirtyNilai({ silent: true, useKeepalive: true });
+                    e.preventDefault();
+                    e.returnValue = '';
+                }
+            });
+            window.addEventListener('online', () => {
+                if (dirtyNilaiMap.size > 0) {
+                    flushDirtyNilai({ silent: true });
+                }
+            });
+
             function fetchDataAndInit() {
                 showLoading(true);
-                return db.ref('/').once('value').then((snapshot) => {
+                const cachedLogo = localStorage.getItem('app_logo') || '';
+                const queryOpts = {
+                    role: currentUser ? currentUser.role : '',
+                    username: currentUser ? currentUser.username : '',
+                    logoSig: getLogoSignature(cachedLogo)
+                };
+                return db.ref('/').once('value', queryOpts).then((snapshot) => {
                     const data = snapshot.val() || {};
-                    globalData.settings = data.settings || {};
+                    const settings = Object.assign({}, data.settings || {});
+                    if (settings['Logo Sekolah'] === '__CACHED__' && cachedLogo) {
+                        settings['Logo Sekolah'] = cachedLogo;
+                    } else if (settings['Logo Sekolah'] && settings['Logo Sekolah'].length > 50) {
+                        try {
+                            localStorage.setItem('app_logo', settings['Logo Sekolah']);
+                            localStorage.setItem('app_showLogo', settings['Tampilkan Logo'] || 'Ya');
+                        } catch (e) {}
+                    }
+                    globalData.settings = settings;
                     globalData.users = data.users ? Object.values(data.users).filter(x => x !== null) : [];
                     globalData.siswa = data.siswa ? Object.values(data.siswa).filter(x => x !== null) : [];
                     globalData.mapel = data.mapel ? Object.values(data.mapel).filter(x => x !== null) : [];
-                    globalData.nilai = data.nilai ? Object.values(data.nilai).filter(x => x !== null) : [];
+                    globalData.nilai = normalizeKeyedRowsClient(data.nilai, r => (r[1] != null && r[3] != null) ? `${r[1]}_${r[3]}` : String(r[0] || ''));
                     globalData.kelas = data.kelas ? Object.values(data.kelas).filter(x => x !== null) : [];
                     globalData.penugasan = data.penugasan ? Object.values(data.penugasan).filter(x => x !== null) : [];
-                    globalData.presensi = data.presensi ? Object.values(data.presensi).filter(x => x !== null) : [];
+                    globalData.presensi = normalizeKeyedRowsClient(data.presensi, r => r[0] != null ? String(r[0]) : '');
+                    globalData._counts = data._counts || null;
 
                     applyDataToUI();
+
+                    // Pulihkan & sinkronkan otomatis draft nilai lokal yang belum sempat terkirim sebelumnya
+                    const recoveredCount = recoverPendingLocalDrafts();
+                    if (recoveredCount > 0) {
+                        setAutosaveStatus('saving', `Menyinkronkan ${recoveredCount} nilai tertunda...`);
+                        flushDirtyNilai({ silent: true });
+                    }
+
                     let currentActiveView = 'dashboard';
                     const activeMenu = document.querySelector('.sidebar-menu-item.bg-slate-800');
                     if(activeMenu) currentActiveView = activeMenu.id.replace('menu-', '');
@@ -972,10 +1334,12 @@
                 }).catch(err => { handleDbError(err); return false; });
             }
 
-            function refreshDataSeluruhnya() {
-                fetchDataAndInit().then((ok) => {
-                    if (ok) Swal.fire({icon: 'success', title: 'Tersinkron', timer: 1000, showConfirmButton: false});
-                });
+            async function refreshDataSeluruhnya() {
+                if (dirtyNilaiMap.size > 0) {
+                    await flushDirtyNilai({ silent: true });
+                }
+                const ok = await fetchDataAndInit();
+                if (ok) Swal.fire({icon: 'success', title: 'Tersinkron', timer: 1000, showConfirmButton: false});
             }
 
             function handleLogin(e) {
@@ -999,9 +1363,16 @@
             }
 
             function logout() {
-                Swal.fire({ title: 'Keluar Sistem?', icon: 'question', showCancelButton: true, confirmButtonColor: '#e11d48', cancelButtonColor: '#10b981', confirmButtonText: 'Ya' }).then((res) => {
+                Swal.fire({ title: 'Keluar Sistem?', icon: 'question', showCancelButton: true, confirmButtonColor: '#e11d48', cancelButtonColor: '#10b981', confirmButtonText: 'Ya' }).then(async (res) => {
                     if (res.isConfirmed) {
+                        if (dirtyNilaiMap.size > 0) {
+                            showLoading(true);
+                            await flushDirtyNilai({ silent: true });
+                            showLoading(false);
+                        }
                         closeMobileSidebar();
+                        dirtyNilaiMap.clear();
+                        activeFormMapel = ""; activeFormKelas = "";
                         currentUser = null; globalData = { settings: {}, users: [], siswa: [], mapel: [], nilai: [], kelas: [], penugasan: [], presensi: [] }; rebuildDataIndexes();
                         document.getElementById('appWrapper').classList.add('hidden'); document.getElementById('loginPage').classList.remove('hidden');
                         document.getElementById('loginForm').reset(); resetLoginFields(); hideAllViews();
@@ -1021,6 +1392,9 @@
             }
 
             function switchView(viewId) {
+                if (viewId !== 'input-nilai' && dirtyNilaiMap.size > 0) {
+                    flushDirtyNilai({ silent: true });
+                }
                 hideAllViews();
                 const viewEl = document.getElementById('view-' + viewId); if(viewEl) viewEl.classList.remove('hidden');
                 document.querySelectorAll('.sidebar-menu-item').forEach(el => { el.classList.remove('bg-slate-800', 'text-emerald-400', 'border-slate-700', 'shadow-sm'); el.classList.add('text-slate-400', 'border-transparent'); });
@@ -1041,9 +1415,9 @@
                 globalData.kelas = [...new Set([...(globalData.kelas || []), ...manualClasses])].sort();
                 rebuildDataIndexes();
 
-                document.getElementById('dashSiswa').innerText = (globalData.siswa || []).length;
-                document.getElementById('dashKelas').innerText = (globalData.kelas || []).length;
-                document.getElementById('dashMapel').innerText = (globalData.mapel || []).length;
+                document.getElementById('dashSiswa').innerText = (globalData._counts && typeof globalData._counts.siswa === 'number') ? globalData._counts.siswa : (globalData.siswa || []).length;
+                document.getElementById('dashKelas').innerText = (globalData._counts && typeof globalData._counts.kelas === 'number') ? globalData._counts.kelas : (globalData.kelas || []).length;
+                document.getElementById('dashMapel').innerText = (globalData._counts && typeof globalData._counts.mapel === 'number') ? globalData._counts.mapel : (globalData.mapel || []).length;
 
                 const set = globalData.settings || {};
                 document.getElementById('headerSchoolInfo').innerText = `TA: ${set['Tahun Ajaran']||'-'} | SMT: ${set['Semester']||'-'}`;
@@ -1093,12 +1467,28 @@
                         let input = targetCell.querySelector('input, select');
                         if (input) {
                             let val = cols[j].trim().replace(',', '.');
-                            if (input.tagName === 'SELECT') { if (['A','B','C','D','-'].includes(val.toUpperCase())) input.value = val.toUpperCase(); } 
+                            if (input.tagName === 'SELECT') { if (['A','B','C','D','-'].includes(val.toUpperCase())) { input.value = val.toUpperCase(); touchedRows.add(targetRow); } } 
                             else { if (val === '*' || (!isNaN(val) && val !== '')) { input.value = val; touchedRows.add(targetRow); } }
                         }
                     }
                 }
-                touchedRows.forEach(tr => calcAvg(tr.querySelector('input.inp-nilai')));
+                touchedRows.forEach(tr => {
+                    calcAvg(tr.querySelector('input.inp-nilai'));
+                    queueRowForAutosave(tr, 600);
+                });
+            });
+
+            document.getElementById('tbodyInputNilai').addEventListener('input', function(e) {
+                if (e.target && e.target.classList.contains('inp-nilai')) {
+                    calcAvg(e.target);
+                    queueRowForAutosave(e.target.closest('tr'), 850);
+                }
+            });
+
+            document.getElementById('tbodyInputNilai').addEventListener('change', function(e) {
+                if (e.target && e.target.classList.contains('inp-sikap')) {
+                    queueRowForAutosave(e.target.closest('tr'), 400);
+                }
             });
 
             document.getElementById('tbodyInputNilai').addEventListener('keydown', function(e) { if (e.key === 'Enter') handleEnter(e); });
@@ -1146,9 +1536,9 @@
                 activeFormMapel = mapel; activeFormKelas = kelas;
 
                 let jumlahP = parseInt(globalData.settings['Jumlah Penilaian']) || 4;
-                const thParts = [`<tr><th class="px-3 md:px-5 py-3.5 md:py-4 border-b text-center w-12 bg-slate-100 whitespace-nowrap">No</th><th class="px-3 md:px-5 py-3.5 md:py-4 border-b bg-slate-100 whitespace-nowrap">NIS</th><th class="px-3 md:px-5 py-3.5 md:py-4 border-b bg-slate-100 min-w-[165px]">Nama Lengkap Siswa</th><th class="px-2.5 md:px-4 py-3.5 md:py-4 border-b text-center w-24 bg-slate-100 whitespace-nowrap">Sikap</th>`];
-                for(let i=1; i<=jumlahP; i++) thParts.push(`<th class="px-2.5 md:px-4 py-3.5 md:py-4 border-b text-center w-24 bg-slate-100 whitespace-nowrap">P${i}</th>`);
-                thParts.push(`<th class="px-3 md:px-5 py-3.5 md:py-4 border-b text-center w-28 bg-emerald-50 text-emerald-700 whitespace-nowrap">Rata-Rata</th></tr>`);
+                const thParts = [`<tr><th class="px-3 md:px-4 py-3.5 md:py-4 border-b text-center w-12 bg-slate-100 whitespace-nowrap">No</th><th class="px-3 md:px-4 py-3.5 md:py-4 border-b bg-slate-100 whitespace-nowrap">NIS</th><th class="px-3 md:px-4 py-3.5 md:py-4 border-b bg-slate-100 min-w-[165px]">Nama Lengkap Siswa</th><th class="px-2 md:px-3 py-3.5 md:py-4 border-b text-center w-20 bg-slate-100 whitespace-nowrap">Sikap</th>`];
+                for(let i=1; i<=jumlahP; i++) thParts.push(`<th class="px-2 md:px-3 py-3.5 md:py-4 border-b text-center w-20 bg-slate-100 whitespace-nowrap">P${i}</th>`);
+                thParts.push(`<th class="px-3 md:px-4 py-3.5 md:py-4 border-b text-center w-24 bg-emerald-50 text-emerald-700 whitespace-nowrap">Rata-Rata</th></tr>`);
                 document.getElementById('theadInputNilai').innerHTML = thParts.join('');
 
                 const rowsHtml = [];
@@ -1161,29 +1551,62 @@
                         let pVal = (rawP !== undefined && rawP !== null) ? String(rawP) : "";
                         let norm = pVal.trim().replace(',', '.');
                         if (norm !== '*' && norm !== '') { let num = parseFloat(norm); if (!isNaN(num)) { sum += num; count++; } }
-                        tdParts.push(`<td class="px-2 md:px-4 py-2.5 md:py-3 border-b"><input type="text" class="inp-nilai w-full min-w-[64px] p-2 border border-slate-200 rounded-lg text-center focus:ring-2 focus:ring-emerald-500 font-semibold" data-type="p${i}" value="${escapeHtmlAttr(pVal)}" oninput="calcAvg(this)"></td>`);
+                        tdParts.push(`<td class="px-1.5 md:px-2.5 py-2.5 md:py-3 border-b"><input type="text" class="inp-nilai w-full min-w-[60px] p-2 border border-slate-200 rounded-lg text-center focus:ring-2 focus:ring-emerald-500 font-semibold" data-type="p${i}" value="${escapeHtmlAttr(pVal)}"></td>`);
                     }
                     let avgText = count > 0 ? (sum / count).toFixed(2) : '0';
-                    rowsHtml.push(`<tr class="hover:bg-slate-50 student-row" data-nis="${escapeHtmlAttr(nis)}"><td class="px-3 md:px-5 py-2.5 md:py-3 border-b text-center">${idx + 1}</td><td class="px-3 md:px-5 py-2.5 md:py-3 border-b font-bold whitespace-nowrap">${nis}</td><td class="px-3 md:px-5 py-2.5 md:py-3 border-b min-w-[165px]">${nama}</td><td class="px-2 md:px-4 py-2.5 md:py-3 border-b"><select data-type="sikap" class="inp-sikap w-full min-w-[68px] p-2 border border-slate-200 rounded-lg text-center font-semibold bg-white"><option value="-" ${sikap==='-'?'selected':''}>-</option><option value="A" ${sikap==='A'?'selected':''}>A</option><option value="B" ${sikap==='B'?'selected':''}>B</option><option value="C" ${sikap==='C'?'selected':''}>C</option><option value="D" ${sikap==='D'?'selected':''}>D</option></select></td>${tdParts.join('')}<td class="px-3 md:px-5 py-2.5 md:py-3 border-b font-black text-emerald-600 text-center cell-avg bg-emerald-50/50 whitespace-nowrap">${avgText}</td></tr>`);
+                    rowsHtml.push(`<tr class="hover:bg-slate-50 student-row" data-nis="${escapeHtmlAttr(nis)}"><td class="px-3 md:px-4 py-2.5 md:py-3 border-b text-center">${idx + 1}</td><td class="px-3 md:px-4 py-2.5 md:py-3 border-b font-bold whitespace-nowrap">${nis}</td><td class="px-3 md:px-4 py-2.5 md:py-3 border-b min-w-[165px]">${nama}</td><td class="px-1.5 md:px-2.5 py-2.5 md:py-3 border-b"><select data-type="sikap" class="inp-sikap w-full min-w-[64px] p-2 border border-slate-200 rounded-lg text-center font-semibold bg-white"><option value="-" ${sikap==='-'?'selected':''}>-</option><option value="A" ${sikap==='A'?'selected':''}>A</option><option value="B" ${sikap==='B'?'selected':''}>B</option><option value="C" ${sikap==='C'?'selected':''}>C</option><option value="D" ${sikap==='D'?'selected':''}>D</option></select></td>${tdParts.join('')}<td class="px-3 md:px-4 py-2.5 md:py-3 border-b font-black text-emerald-600 text-center cell-avg bg-emerald-50/50 whitespace-nowrap">${avgText}</td></tr>`);
                 });
                 tbody.innerHTML = rowsHtml.join(''); area.classList.remove('hidden');
+                if (dirtyNilaiMap.size === 0 && !isAutosaving) {
+                    setAutosaveStatus(lastAutosaveTimeStr ? 'saved' : 'idle');
+                }
             }
 
-            function simpanNilai() {
-                const kelas = document.getElementById('filterKelasGuru').value, mapel = document.getElementById('inputMapelGuru').value; showLoading(true);
+            async function simpanNilai() {
+                const kelas = document.getElementById('filterKelasGuru').value, mapel = document.getElementById('inputMapelGuru').value;
+                if (!kelas || !mapel) return Swal.fire('Peringatan', 'Pilih mata pelajaran dan kelas terlebih dahulu.', 'warning');
+                if (autosaveDebounceTimer) { clearTimeout(autosaveDebounceTimer); autosaveDebounceTimer = null; }
+                if (autosaveRetryTimer) { clearTimeout(autosaveRetryTimer); autosaveRetryTimer = null; }
+
+                showLoading(true);
+                setAutosaveStatus('saving', 'Menyimpan seluruh nilai kelas...');
+                if (currentFlushPromise) { try { await currentFlushPromise; } catch (e) {} }
                 if(!globalData.nilai) globalData.nilai = [];
+
+                const patchPayload = {};
+                const sentSnapshot = new Map();
                 document.querySelectorAll('.student-row').forEach(row => {
-                    let rData = { NIS: row.dataset.nis, Kelas: kelas, Mapel: mapel, Guru: currentUser.nama, Sikap: row.querySelector('select[data-type="sikap"]').value };
-                    for(let i=1; i<=10; i++) { let inp = row.querySelector(`input[data-type="p${i}"]`); rData[`P${i}`] = inp ? inp.value : ""; }
-                    let idNilai = rData.NIS + "_" + rData.Mapel; let sum = 0, count = 0;
-                    for(let i=1; i<=10; i++){ let raw = String(rData[`P${i}`]).trim().replace(',', '.'); if (raw !== '*' && raw !== '') { let v = parseFloat(raw); if(!isNaN(v)) { sum += v; count++; } } }
-                    let rata = count > 0 ? (sum/count).toFixed(2) : 0;
-                    let rowData = [idNilai, rData.NIS, rData.Kelas, rData.Mapel, rData.P1, rData.P2, rData.P3, rData.P4, rata, rData.Guru, rData.Sikap, rData.P5, rData.P6, rData.P7, rData.P8, rData.P9, rData.P10];
-                    let existingIndex = dataIndex.nilaiIndexById.has(idNilai) ? dataIndex.nilaiIndexById.get(idNilai) : -1;
-                    if (existingIndex > -1) globalData.nilai[existingIndex] = rowData; else { dataIndex.nilaiIndexById.set(idNilai, globalData.nilai.length); globalData.nilai.push(rowData); }
+                    const rowData = buildNilaiRowFromTr(row, kelas, mapel);
+                    upsertNilaiRowInMemory(rowData);
+                    dirtyNilaiMap.set(rowData[0], rowData);
+                    sentSnapshot.set(rowData[0], rowData);
+                    patchPayload[makeSafeFirebaseKey('n_', rowData[0])] = rowData;
                 });
-                rebuildDataIndexes();
-                db.ref('nilai').set(globalData.nilai).then(() => { showLoading(false); Swal.fire({icon: 'success', title: 'Tersimpan', timer: 1500, showConfirmButton: false}); }).catch(handleDbError);
+                // Sertakan pula perubahan kelas lain yang mungkin masih antri di dirtyNilaiMap
+                dirtyNilaiMap.forEach((rowData, idNilai) => {
+                    if (!sentSnapshot.has(idNilai)) {
+                        sentSnapshot.set(idNilai, rowData);
+                        patchPayload[makeSafeFirebaseKey('n_', idNilai)] = rowData;
+                    }
+                });
+                savePendingDraftsToStorage();
+
+                try {
+                    await db.ref('nilai').update(patchPayload);
+                    sentSnapshot.forEach((sentRow, idNilai) => {
+                        if (dirtyNilaiMap.get(idNilai) === sentRow) dirtyNilaiMap.delete(idNilai);
+                    });
+                    autosaveRetryCount = 0;
+                    savePendingDraftsToStorage();
+                    lastAutosaveTimeStr = formatJamSekarang();
+                    setAutosaveStatus('saved', `Semua nilai tersimpan (${lastAutosaveTimeStr})`);
+                    showLoading(false);
+                    Swal.fire({icon: 'success', title: 'Tersimpan', text: 'Nilai kelas tersimpan aman di Firebase.', timer: 1500, showConfirmButton: false});
+                } catch (err) {
+                    setAutosaveStatus('retrying', 'Gagal terhubung — draft aman lokal, mencoba ulang...');
+                    handleDbError(err);
+                    autosaveRetryTimer = setTimeout(() => { autosaveRetryTimer = null; flushDirtyNilai({ silent: true }); }, 3000);
+                }
             }
 
             function initViewPresensi() {
@@ -1207,13 +1630,15 @@
 
             function simpanPresensi() {
                 const kelas = document.getElementById('filterKelasPresensi').value; showLoading(true); if (!globalData.presensi) globalData.presensi = [];
+                const patchPayload = {};
                 document.querySelectorAll('.presensi-row').forEach(row => {
                     let NIS = row.dataset.nis; let rowData = [NIS, row.querySelector('input[data-type="sakit"]').value, row.querySelector('input[data-type="izin"]').value, row.querySelector('input[data-type="alpha"]').value, row.querySelector('input[data-type="telat"]').value];
                     let idx = dataIndex.presensiIndexByNis.has(NIS) ? dataIndex.presensiIndexByNis.get(NIS) : -1;
                     if(idx > -1) globalData.presensi[idx] = rowData; else { dataIndex.presensiIndexByNis.set(NIS, globalData.presensi.length); globalData.presensi.push(rowData); }
+                    patchPayload[makeSafeFirebaseKey('p_', NIS)] = rowData;
                 });
                 rebuildDataIndexes();
-                db.ref('presensi').set(globalData.presensi).then(() => { showLoading(false); Swal.fire({icon: 'success', title: 'Tersimpan', timer: 1500, showConfirmButton: false}); }).catch(handleDbError);
+                db.ref('presensi').update(patchPayload).then(() => { showLoading(false); Swal.fire({icon: 'success', title: 'Tersimpan', timer: 1500, showConfirmButton: false}); }).catch(handleDbError);
             }
 
             function initViewPengaturan() {
@@ -1244,7 +1669,7 @@
                     "Tanggal Rapor": document.getElementById('setTanggalRapor').value, "Logo Sekolah": document.getElementById('setLogoBase64').value
                 };
                 showLoading(true); globalData.settings = Object.assign(globalData.settings || {}, setObj);
-                localStorage.setItem('app_logo', setObj['Logo Sekolah']); localStorage.setItem('app_schoolName', setObj['Nama Sekolah']); localStorage.setItem('app_showLogo', setObj['Tampilkan Logo']);
+                try { localStorage.setItem('app_logo', setObj['Logo Sekolah']); localStorage.setItem('app_schoolName', setObj['Nama Sekolah']); localStorage.setItem('app_showLogo', setObj['Tampilkan Logo']); } catch (err) {}
                 db.ref('settings').set(globalData.settings).then(() => { applyDataToUI(); applyLogoUI(); showLoading(false); Swal.fire({icon: 'success', title: 'Berhasil', timer: 1500, showConfirmButton: false}); }).catch(handleDbError);
             }
 
@@ -1257,9 +1682,9 @@
             }
 
             function renderTabelSiswa() {
-                const fK = document.getElementById('filterKelolaSiswa').value; let sList = globalData.siswa || []; if(fK) sList = sList.filter(s => s[2] === fK);
-                let html = ''; sList.forEach((s, i) => { html += `<tr class="hover:bg-slate-50"><td class="px-5 py-3 border-b text-center">${i+1}</td><td class="px-5 py-3 border-b font-bold">${s[0]}</td><td class="px-5 py-3 border-b">${s[1]}</td><td class="px-5 py-3 border-b font-medium text-slate-500">${s[2]}</td><td class="px-5 py-3 border-b text-center"><button onclick="bukaModalSiswa('edit', '${s[0]}')" class="text-blue-500 hover:text-blue-700 mx-2"><i class="fa-solid fa-edit"></i></button><button onclick="hapusSiswa('${s[0]}')" class="text-rose-500 hover:text-rose-700 mx-2"><i class="fa-solid fa-trash"></i></button></td></tr>`; });
-                document.getElementById('tbodyListSiswa').innerHTML = html;
+                const fK = document.getElementById('filterKelolaSiswa').value; let sList = fK ? (dataIndex.siswaByKelas.get(fK) || []) : (globalData.siswa || []);
+                const rowsHtml = []; sList.forEach((s, i) => { rowsHtml.push(`<tr class="hover:bg-slate-50"><td class="px-5 py-3 border-b text-center">${i+1}</td><td class="px-5 py-3 border-b font-bold">${s[0]}</td><td class="px-5 py-3 border-b">${s[1]}</td><td class="px-5 py-3 border-b font-medium text-slate-500">${s[2]}</td><td class="px-5 py-3 border-b text-center"><button onclick="bukaModalSiswa('edit', '${escapeHtmlAttr(s[0])}')" class="text-blue-500 hover:text-blue-700 mx-2"><i class="fa-solid fa-edit"></i></button><button onclick="hapusSiswa('${escapeHtmlAttr(s[0])}')" class="text-rose-500 hover:text-rose-700 mx-2"><i class="fa-solid fa-trash"></i></button></td></tr>`); });
+                document.getElementById('tbodyListSiswa').innerHTML = rowsHtml.join('');
             }
 
             function bukaModalKelas(aksi, nama='') {
@@ -1620,8 +2045,16 @@
                             const selectSikap = tr.querySelector('select.inp-sikap'); if(selectSikap && ['A','B','C','D','-'].includes(sVal)) selectSikap.value = sVal;
                             for(let i=1; i<=jumlahP; i++) { let pVal = row['P'+i]; if(pVal !== undefined) { let inp = tr.querySelector(`input[data-type="p${i}"]`); if(inp) { let vc = String(pVal).trim().replace(',','.'); inp.value = (vc==='*' || (!isNaN(vc) && vc!=='')) ? vc : ''; } } }
                             calcAvg(tr.querySelector('input.inp-nilai'));
+                            if (activeFormKelas && activeFormMapel) {
+                                const rowData = buildNilaiRowFromTr(tr, activeFormKelas, activeFormMapel);
+                                upsertNilaiRowInMemory(rowData);
+                                dirtyNilaiMap.set(rowData[0], rowData);
+                            }
                         }
-                    }); showLoading(false); tutupSemuaModal(); Swal.fire('Sukses', `${count} data terisi. Klik SIMPAN NILAI KELAS.`, 'success');
+                    });
+                    savePendingDraftsToStorage();
+                    if (dirtyNilaiMap.size > 0) flushDirtyNilai({ silent: true });
+                    showLoading(false); tutupSemuaModal(); Swal.fire('Sukses', `${count} data terisi dan otomatis disimpan ke server.`, 'success');
                 }; reader.readAsArrayBuffer(file);
             }
 
@@ -1845,7 +2278,7 @@
                     totalSiswa: siswaKelas.length,
                     filledCount: filledCount,
                     usedDom: domVisible,
-                    hasUnsavedDiff: hasUnsavedDiff
+                    hasUnsavedDiff: Boolean(hasUnsavedDiff || dirtyNilaiMap.size > 0 || isAutosaving)
                 };
             }
 
@@ -2634,11 +3067,16 @@
                     if (lgIcon) { lgIcon.classList.add('hidden'); lgIcon.style.display = 'none'; }
                 }
 
-                db.ref('settings').once('value').then((snapshot) => {
+                db.ref('settings').once('value', { logoSig: getLogoSignature(cachedLogo || '') }).then((snapshot) => {
                     const set = snapshot.val() || {};
+                    if (set['Logo Sekolah'] === '__CACHED__' && cachedLogo) {
+                        set['Logo Sekolah'] = cachedLogo;
+                    }
                     if(set['Nama Sekolah']) { document.getElementById('loginSchoolName').innerText = set['Nama Sekolah']; localStorage.setItem('app_schoolName', set['Nama Sekolah']); }
                     if(set['Logo Sekolah']) {
-                        localStorage.setItem('app_logo', set['Logo Sekolah']); localStorage.setItem('app_showLogo', set['Tampilkan Logo'] || 'Ya');
+                        try {
+                            localStorage.setItem('app_logo', set['Logo Sekolah']); localStorage.setItem('app_showLogo', set['Tampilkan Logo'] || 'Ya');
+                        } catch (e) {}
                         let tLogo = set['Tampilkan Logo'] !== 'Tidak', lgLogo = document.getElementById('loginLogo'), lgIcon = document.getElementById('loginIconDefault');
                         if (tLogo && set['Logo Sekolah'].length > 50) {
                             if (lgLogo) { lgLogo.src = set['Logo Sekolah']; lgLogo.classList.remove('hidden'); lgLogo.style.display = 'block'; }
