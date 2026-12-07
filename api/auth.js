@@ -16,12 +16,30 @@ function getFirebaseConfig() {
   return { baseUrl, secret };
 }
 
+async function fetchWithRetry(url, options, maxRetries = 2) {
+  let lastErr = null;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const res = await fetch(url, options);
+      if (res.ok || (res.status < 500 && res.status !== 429) || attempt === maxRetries) {
+        return res;
+      }
+      lastErr = new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      lastErr = err;
+      if (attempt === maxRetries) throw err;
+    }
+    await new Promise((r) => setTimeout(r, attempt === 0 ? 180 : 450));
+  }
+  throw lastErr || new Error("Gagal terhubung ke Firebase.");
+}
+
 /**
  * Mengambil daftar user dari node /users di Firebase.
  */
 async function getUsersFromFirebase(baseUrl, secret) {
   const url = `${baseUrl}users.json?auth=${encodeURIComponent(secret)}`;
-  const res = await fetch(url, { method: "GET" });
+  const res = await fetchWithRetry(url, { method: "GET" });
   const text = await res.text();
   if (!res.ok) {
     throw new Error(`Gagal membaca daftar user (HTTP ${res.status}): ${text}`);
@@ -37,7 +55,7 @@ async function getUsersFromFirebase(baseUrl, secret) {
  */
 async function saveUsersToFirebase(baseUrl, secret, users) {
   const url = `${baseUrl}users.json?auth=${encodeURIComponent(secret)}`;
-  const res = await fetch(url, {
+  const res = await fetchWithRetry(url, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(users)
@@ -49,6 +67,7 @@ async function saveUsersToFirebase(baseUrl, secret, users) {
 }
 
 module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") {
     return res.status(405).json({ success: false, message: "Method tidak diizinkan." });
   }
