@@ -189,51 +189,71 @@
             }
             table, .tabular-nums { font-variant-numeric: tabular-nums; }
 
-            /* Latar belakang halaman Login modern & lembut */
+            /* Latar belakang halaman Login modern, terang & selaras dengan logo sekolah */
             .login-stage {
                 background:
                     radial-gradient(ellipse 80% 55% at 15% 10%, rgba(16, 185, 129, 0.12), transparent 55%),
-                    radial-gradient(ellipse 70% 50% at 88% 90%, rgba(59, 130, 246, 0.11), transparent 55%),
-                    linear-gradient(160deg, #f8fafc 0%, #eef2f7 52%, #f1f5f9 100%);
+                    radial-gradient(ellipse 70% 50% at 88% 90%, rgba(59, 130, 246, 0.12), transparent 55%),
+                    linear-gradient(160deg, #f8fafc 0%, #eef3f9 52%, #f1f5f9 100%);
             }
             .login-hero {
-                background: linear-gradient(135deg, #0f172a 0%, #16263f 50%, #0b3b36 100%);
+                background:
+                    radial-gradient(circle at 50% 30%, #ffffff 0%, #f4f9ff 52%, #e8f2fb 100%);
+                border-bottom: 1px solid #e2e8f0;
                 position: relative;
             }
             .login-hero::before {
                 content: "";
                 position: absolute;
                 inset: 0;
-                background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+                background-image: radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px);
                 background-size: 18px 18px;
-                opacity: 0.45;
                 pointer-events: none;
             }
             .login-hero::after {
                 content: "";
                 position: absolute;
-                width: 280px;
-                height: 280px;
-                top: -110px;
-                right: -80px;
-                border-radius: 9999px;
-                background: radial-gradient(circle, rgba(16, 185, 129, 0.28) 0%, transparent 70%);
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: linear-gradient(90deg, #059669 0%, #10b981 48%, #2563eb 100%);
                 pointer-events: none;
             }
             .login-card {
-                box-shadow: 0 24px 60px -15px rgba(15, 23, 42, 0.18), 0 4px 16px -4px rgba(15, 23, 42, 0.06);
+                box-shadow: 0 24px 60px -15px rgba(15, 23, 42, 0.15), 0 4px 16px -4px rgba(15, 23, 42, 0.05);
             }
 
-            /* Bingkai Logo Putih Bersih agar Logo Sekolah SELALU Tampak Jelas & Tajam di Mode Terang maupun Gelap */
-            .logo-emblem-light {
-                background: #ffffff !important;
-                border: 1px solid rgba(255, 255, 255, 0.92);
-                box-shadow: 0 12px 30px -6px rgba(2, 6, 23, 0.35), 0 0 0 5px rgba(255, 255, 255, 0.16);
+            /* Logo tampil bebas sesuai bentuk & proporsi aslinya (tanpa kotak) */
+            .login-logo-stage {
+                position: relative;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
             }
-            .logo-emblem-chip {
-                background: #ffffff !important;
-                border: 1px solid rgba(255, 255, 255, 0.9);
-                box-shadow: 0 4px 12px rgba(2, 6, 23, 0.35), 0 0 0 2px rgba(16, 185, 129, 0.2);
+            .login-logo-natural {
+                filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.14));
+            }
+            .sidebar-brand-header {
+                background: linear-gradient(135deg, #ffffff 0%, #f3f8fe 65%, #e8f5f1 100%);
+                border-bottom: 1px solid #e2e8f0;
+            }
+            .sidebar-brand-title { color: #0f172a; }
+            .sidebar-brand-sub { color: #059669; }
+            .sidebar-brand-close { color: #475569; }
+            .sidebar-brand-close:hover { color: #0f172a; background-color: rgba(15, 23, 42, 0.06); }
+            .sidebar-logo-stage {
+                position: relative;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .sidebar-logo-natural {
+                filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.14));
+            }
+            .logo-preview-stage {
+                background: radial-gradient(circle at 50% 50%, #ffffff 0%, #f6faff 70%, #edf4fc 100%) !important;
+                border: 1px solid #dbe6f3 !important;
             }
 
             /* Sidebar elegan dengan gradien & indikator aktif modern */
@@ -321,20 +341,36 @@
                     linear-gradient(160deg, #070c17 0%, #0b1222 55%, #09101f 100%) !important;
             }
             html.dark .login-hero {
-                background: linear-gradient(135deg, #0b1222 0%, #132238 52%, #08332f 100%) !important;
+                background: linear-gradient(155deg, #e7f0fa 0%, #dce8f5 58%, #d3ebe5 100%) !important;
                 border-bottom: 1px solid #334155 !important;
+            }
+            html.dark .login-hero::before {
+                background-image: radial-gradient(rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+            }
+            html.dark #loginPage .login-hero h1 { color: #0f172a !important; }
+            html.dark #loginPage .login-hero #loginSchoolName { color: #334155 !important; }
+            html.dark #loginPage .login-hero .login-portal-pill {
+                background-color: rgba(255, 255, 255, 0.82) !important;
+                border-color: rgba(16, 185, 129, 0.45) !important;
+                color: #047857 !important;
+            }
+            html.dark .login-logo-natural {
+                filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.16));
             }
             html.dark .login-card {
                 box-shadow: 0 28px 64px -15px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(51, 65, 85, 0.75);
             }
-            html.dark .logo-emblem-light {
-                background: #ffffff !important;
-                border-color: rgba(255, 255, 255, 0.95) !important;
-                box-shadow: 0 14px 34px -4px rgba(0, 0, 0, 0.55), 0 0 0 5px rgba(16, 185, 129, 0.22);
+            html.dark .sidebar-brand-header {
+                background: linear-gradient(135deg, #e7f0fa 0%, #dce8f5 65%, #d3ebe5 100%) !important;
+                border-bottom: 1px solid #1e293b !important;
             }
-            html.dark .logo-emblem-chip {
-                background: #ffffff !important;
-                border-color: rgba(255, 255, 255, 0.92) !important;
+            html.dark .sidebar-brand-title { color: #0f172a !important; }
+            html.dark .sidebar-brand-sub { color: #047857 !important; }
+            html.dark .sidebar-brand-close { color: #334155 !important; }
+            html.dark .sidebar-brand-close:hover { color: #0f172a !important; background-color: rgba(15, 23, 42, 0.08); }
+            html.dark .logo-preview-stage {
+                background: radial-gradient(circle at 50% 50%, #f4f9ff 0%, #e7f0fa 72%, #dbe9f5 100%) !important;
+                border-color: #475569 !important;
             }
             html.dark #nativeLoaderBox { background-color: #0b1120 !important; }
             html.dark #nativeLoaderBox p { color: #cbd5e1 !important; }
@@ -346,7 +382,7 @@
             html.dark #contentArea { background-color: #090f1d !important; color: #e2e8f0 !important; }
             html.dark header.bg-white,
             html.dark header.app-header { background-color: rgba(15, 23, 42, 0.92) !important; border-color: #1e293b !important; }
-            html.dark .bg-white:not(.logo-emblem-light):not(.logo-emblem-chip) { background-color: #162033 !important; }
+            html.dark .bg-white:not(.logo-preview-stage) { background-color: #162033 !important; }
             html.dark .bg-slate-50 { background-color: #10192b !important; }
             html.dark .bg-slate-100 { background-color: #0f172a !important; }
             html.dark .bg-slate-200,
@@ -543,18 +579,18 @@
             </button>
             <div class="login-card max-w-[430px] w-full bg-white rounded-[1.75rem] overflow-hidden border border-slate-200/80">
                 <div class="login-hero px-6 pt-8 pb-7 sm:px-8 sm:pt-9 sm:pb-8 text-center overflow-hidden">
-                    <div class="relative z-10 inline-flex items-center justify-center w-24 h-24 sm:w-[104px] sm:h-[104px] rounded-[1.4rem] logo-emblem-light p-2.5 sm:p-3 mb-4">
-                        <img id="loginLogo" src="" alt="Logo Sekolah" class="max-h-full max-w-full hidden object-contain">
-                        <i id="loginIconDefault" class="fa-solid fa-graduation-cap text-4xl sm:text-5xl text-emerald-600"></i>
+                    <div class="login-logo-stage relative z-10 mb-4">
+                        <img id="loginLogo" src="" alt="Logo Sekolah" class="relative z-10 h-20 sm:h-24 md:h-[104px] w-auto max-w-[190px] hidden object-contain login-logo-natural">
+                        <i id="loginIconDefault" class="fa-solid fa-graduation-cap relative z-10 text-5xl sm:text-6xl text-emerald-600 drop-shadow-sm"></i>
                     </div>
                     <div class="relative z-10 flex justify-center mb-2">
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-emerald-300 text-[10px] font-bold uppercase tracking-[0.14em]">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        <span class="login-portal-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold uppercase tracking-[0.14em]">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                             Portal Penilaian Akademik
                         </span>
                     </div>
-                    <h1 class="text-2xl sm:text-[1.68rem] font-extrabold text-white relative z-10 tracking-tight leading-snug">E-Rapor Tengah Semester</h1>
-                    <p class="text-slate-200/90 text-sm mt-1.5 relative z-10 font-semibold tracking-wide" id="loginSchoolName">Sistem Informasi Penilaian</p>
+                    <h1 class="text-2xl sm:text-[1.68rem] font-extrabold text-slate-900 relative z-10 tracking-tight leading-snug">E-Rapor Tengah Semester</h1>
+                    <p class="text-slate-600 text-sm mt-1.5 relative z-10 font-semibold tracking-wide" id="loginSchoolName">Sistem Informasi Penilaian</p>
                 </div>
                 <div class="p-6 sm:p-8">
                     <form id="loginForm" onsubmit="handleLogin(event)" autocomplete="off">
@@ -590,18 +626,18 @@
         <div id="appWrapper" class="hidden flex app-viewport overflow-hidden">
             <div id="sidebarBackdrop" onclick="closeMobileSidebar()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-[2px] z-30 hidden lg:hidden"></div>
             <aside id="appSidebar" class="w-64 xl:w-72 max-w-[82vw] bg-slate-900 text-slate-300 flex flex-col app-viewport hidden lg:flex shadow-2xl z-40 relative shrink-0">
-                <div class="h-16 md:h-20 flex items-center justify-between px-4 md:px-5 border-b border-slate-800/90 bg-slate-900/40 shrink-0">
+                <div class="sidebar-brand-header h-16 md:h-20 flex items-center justify-between px-4 md:px-5 shrink-0 overflow-hidden">
                     <div class="flex items-center min-w-0">
-                        <div class="w-10 h-10 md:w-11 md:h-11 rounded-xl logo-emblem-chip p-1.5 flex items-center justify-center mr-3 shrink-0">
-                            <i class="fa-solid fa-graduation-cap text-xl md:text-2xl text-emerald-600" id="sidebarIconDefault"></i>
-                            <img id="sidebarLogo" src="" alt="Logo Sekolah" class="max-h-full max-w-full hidden object-contain">
+                        <div class="sidebar-logo-stage mr-3 shrink-0">
+                            <i class="fa-solid fa-graduation-cap relative z-10 text-2xl md:text-3xl text-emerald-600" id="sidebarIconDefault"></i>
+                            <img id="sidebarLogo" src="" alt="Logo Sekolah" class="relative z-10 h-10 md:h-11 w-auto max-w-[54px] hidden object-contain sidebar-logo-natural">
                         </div>
-                        <div class="min-w-0">
-                            <span class="block text-white font-extrabold text-sm md:text-base tracking-wider truncate leading-tight">E-RAPOR PTS</span>
-                            <span class="block text-slate-400 text-[10px] font-semibold uppercase tracking-widest truncate mt-0.5">Portal Akademik</span>
+                        <div class="min-w-0 relative z-10">
+                            <span class="sidebar-brand-title block font-extrabold text-sm md:text-base tracking-wider truncate leading-tight">E-RAPOR PTS</span>
+                            <span class="sidebar-brand-sub block text-[10px] font-bold uppercase tracking-widest truncate mt-0.5">Portal Akademik</span>
                         </div>
                     </div>
-                    <button type="button" onclick="closeMobileSidebar()" aria-label="Tutup menu" class="lg:hidden text-slate-400 hover:text-white p-2 -mr-2 rounded-lg transition-colors"><i class="fa-solid fa-xmark text-xl"></i></button>
+                    <button type="button" onclick="closeMobileSidebar()" aria-label="Tutup menu" class="sidebar-brand-close lg:hidden p-2 -mr-2 rounded-lg transition-colors relative z-10"><i class="fa-solid fa-xmark text-xl"></i></button>
                 </div>
                 
                 <div class="px-4 py-4 md:px-5 md:py-5 border-b border-slate-800/80 flex items-center space-x-3.5 bg-slate-800/20 shrink-0">
@@ -926,8 +962,8 @@
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                                     <div class="md:col-span-2 flex flex-col items-center p-5 border border-dashed border-slate-300 rounded-2xl bg-slate-50">
                                         <label class="block text-sm font-bold text-slate-700 mb-3 w-full text-center">Logo Sekolah (Opsional)</label>
-                                        <div class="w-32 h-32 logo-emblem-light rounded-2xl p-3 overflow-hidden mb-4 flex items-center justify-center">
-                                            <img id="logoPreview" src="" alt="Preview Logo" class="max-h-full max-w-full object-contain hidden">
+                                        <div class="min-w-[144px] min-h-[128px] px-5 py-3.5 logo-preview-stage rounded-2xl overflow-hidden mb-4 flex items-center justify-center shadow-sm">
+                                            <img id="logoPreview" src="" alt="Preview Logo" class="max-h-24 w-auto max-w-[200px] object-contain hidden login-logo-natural">
                                             <i id="logoPlaceholder" class="fa-solid fa-image text-4xl text-slate-300"></i>
                                         </div>
                                         <input type="hidden" id="setLogoBase64">
