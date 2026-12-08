@@ -1286,19 +1286,10 @@
                 if (isMapelChanged) {
                     const mapelEl = document.getElementById('inputMapelGuru');
                     renderDropdownKelasGuru(mapelEl ? mapelEl.value : '');
-                    activeFormMapel = "";
-                    activeFormKelas = "";
-                    document.getElementById('areaInputNilai').classList.add('hidden');
-                    return;
                 }
-                const kelasVal = document.getElementById('filterKelasGuru') ? document.getElementById('filterKelasGuru').value : '';
-                if (kelasVal) {
-                    renderFormInputNilai();
-                } else {
-                    activeFormMapel = "";
-                    activeFormKelas = "";
-                    document.getElementById('areaInputNilai').classList.add('hidden');
-                }
+                activeFormMapel = "";
+                activeFormKelas = "";
+                document.getElementById('areaInputNilai').classList.add('hidden');
             }
 
             // Sinkronisasi otomatis saat tab ditutup/berpindah atau koneksi kembali online
@@ -1573,7 +1564,11 @@
 
             function renderFormInputNilai() {
                 const kelas = document.getElementById('filterKelasGuru').value, mapel = document.getElementById('inputMapelGuru').value, area = document.getElementById('areaInputNilai'), tbody = document.getElementById('tbodyInputNilai');
-                if (!kelas || !mapel) { activeFormMapel = ""; activeFormKelas = ""; area.classList.add('hidden'); return; }
+                if (!mapel || !kelas) {
+                    activeFormMapel = ""; activeFormKelas = ""; area.classList.add('hidden');
+                    Swal.fire('Peringatan', !mapel ? 'Pilih Mata Pelajaran terlebih dahulu!' : 'Pilih Kelas terlebih dahulu!', 'warning');
+                    return;
+                }
                 const siswaKelas = dataIndex.siswaByKelas.get(kelas) || [];
                 if (siswaKelas.length === 0) { activeFormMapel = ""; activeFormKelas = ""; Swal.fire('Info', 'Tidak ada siswa terdaftar di kelas ini.', 'info'); area.classList.add('hidden'); return; }
                 activeFormMapel = mapel; activeFormKelas = kelas;
