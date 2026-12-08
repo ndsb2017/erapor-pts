@@ -42,6 +42,7 @@
             throw lastErr || new Error("Gagal terhubung ke server.");
         }
 
+        let fbServerApiVersion = 0;
         let fbServerSupportsPatch = false;
 
         const db = {
@@ -63,13 +64,17 @@
                             cache: 'no-store'
                         });
                         const json = await res.json().catch(() => ({}));
-                        if (json && Number(json.apiVersion) >= 2) {
+                        const apiVer = Number(json && json.apiVersion ? json.apiVersion : 0);
+                        if (apiVer > fbServerApiVersion) {
+                            fbServerApiVersion = apiVer;
+                        }
+                        if (fbServerApiVersion >= 2) {
                             fbServerSupportsPatch = true;
                         }
                         if (!res.ok || json.success === false) {
                             throw new Error(json.message || ("Gagal membaca data (HTTP " + res.status + ")"));
                         }
-                        return { val: () => json.data };
+                        return { val: () => json.data, apiVersion: apiVer };
                     },
                     set: async function(data) {
                         const res = await fetchApiWithRetry('/api/fb', {
@@ -727,6 +732,10 @@
                                     <div><label class="block text-sm font-semibold text-slate-600 mb-2">Alamat Sekolah</label><input type="text" id="setAlamatSekolah" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 bg-slate-50 font-medium"></div>
                                     <div><label class="block text-sm font-semibold text-slate-600 mb-2">Tahun Ajaran</label><input type="text" id="setTahunAjaran" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 bg-slate-50 font-medium" required></div>
                                     <div><label class="block text-sm font-semibold text-slate-600 mb-2">Semester</label><select id="setSemester" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 bg-slate-50 font-medium"><option value="Ganjil">Ganjil</option><option value="Genap">Genap</option></select></div>
+                                    <div class="col-span-1 md:col-span-2 p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl text-xs text-blue-800 flex items-start gap-2.5">
+                                        <i class="fa-solid fa-layer-group text-blue-600 mt-0.5 shrink-0"></i>
+                                        <span><b>Pemisahan Otomatis per Semester &amp; Tahun Ajaran:</b> Database nilai dan presensi siswa tersimpan terpisah untuk setiap kombinasi <b>Tahun Ajaran &amp; Semester</b>. Mengganti Semester ke <b>Genap</b> akan membuka lembar nilai &amp; presensi baru yang bersih tanpa menghapus atau menimpa data <b>Ganjil</b> (data semester sebelumnya tetap tersimpan aman dan dapat dibuka kembali kapan saja).</span>
+                                    </div>
                                     <div><label class="block text-sm font-semibold text-slate-600 mb-2">Nama Kepala Sekolah</label><input type="text" id="setNamaKepsek" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 bg-slate-50 font-medium" required></div>
                                     <div><label class="block text-sm font-semibold text-slate-600 mb-2">NIP Kepala Sekolah</label><input type="text" id="setNipKepsek" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 bg-slate-50 font-medium"></div>
                                     <div><label class="block text-sm font-semibold text-slate-600 mb-2">Jumlah Kolom Penilaian</label><select id="setJumlahPenilaian" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 bg-slate-50 font-medium"><option value="1">1 Penilaian</option><option value="2">2 Penilaian</option><option value="3">3 Penilaian</option><option value="4">4 Penilaian</option><option value="5">5 Penilaian</option><option value="6">6 Penilaian</option><option value="7">7 Penilaian</option><option value="8">8 Penilaian</option><option value="9">9 Penilaian</option><option value="10">10 Penilaian</option></select></div>
@@ -1227,6 +1236,61 @@
                 return prefix + encoded;
             }
 
+            // =========================================================
+            // ISOLASI DATABASE NILAI & PRESENSI PER TAHUN AJARAN & SEMESTER
+            // =========================================================
+            function makePeriodKey(tahunAjaran, semester) {
+                const taRaw = String(tahunAjaran || 'default').trim();
+                const smtRaw = String(semester || 'Ganjil').trim();
+                const cleanTa = taRaw.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'default';
+                const cleanSmt = smtRaw.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Ganjil';
+                return `${cleanTa}_${cleanSmt}`;
+            }
+
+            function getActivePeriodKey(settingsObj) {
+                const set = settingsObj || (globalData && globalData.settings) || {};
+                return makePeriodKey(set['Tahun Ajaran'], set['Semester']);
+            }
+
+            function isLegacyPeriodActive(settingsObj, activePeriod) {
+                const set = settingsObj || (globalData && globalData.settings) || {};
+                const legacyOwner = String(set['Periode_Legacy_Nilai'] || '').trim();
+                if (legacyOwner) {
+                    return legacyOwner === activePeriod;
+                }
+                const smt = String(set['Semester'] || 'Ganjil').trim().toLowerCase();
+                return smt === 'ganjil';
+            }
+
+            function getActiveNilaiPath(periodKeyOverride) {
+                const pKey = periodKeyOverride || getActivePeriodKey(globalData.settings);
+                return 'nilai_periode/' + pKey;
+            }
+
+            function getActivePresensiPath(periodKeyOverride) {
+                const pKey = periodKeyOverride || getActivePeriodKey(globalData.settings);
+                return 'presensi_periode/' + pKey;
+            }
+
+            function resolvePeriodRowsClient(legacyRaw, periodRaw, legacyActive, getId) {
+                const map = new Map();
+                if (legacyActive && legacyRaw) {
+                    const legacyList = normalizeKeyedRowsClient(legacyRaw, getId);
+                    for (let i = 0; i < legacyList.length; i++) {
+                        const id = getId(legacyList[i]);
+                        if (id) map.set(id, legacyList[i]);
+                    }
+                }
+                if (periodRaw) {
+                    const periodList = normalizeKeyedRowsClient(periodRaw, getId);
+                    for (let i = 0; i < periodList.length; i++) {
+                        const id = getId(periodList[i]);
+                        if (id) map.set(id, periodList[i]);
+                    }
+                }
+                return Array.from(map.values());
+            }
+
             function getLogoSignature(logoStr) {
                 if (!logoStr || typeof logoStr !== 'string' || logoStr.length < 50) return '';
                 return `${logoStr.length}_${logoStr.slice(0, 24)}_${logoStr.slice(-24)}`;
@@ -1269,12 +1333,14 @@
                 return [];
             }
 
-            function getPendingDraftStorageKey() {
-                return currentUser && currentUser.username ? `erapor_pending_nilai_${currentUser.username}` : null;
+            function getPendingDraftStorageKey(periodKeyOverride) {
+                if (!currentUser || !currentUser.username) return null;
+                const pKey = periodKeyOverride || getActivePeriodKey(globalData.settings);
+                return `erapor_pending_nilai_${currentUser.username}_${pKey}`;
             }
 
-            function savePendingDraftsToStorage() {
-                const key = getPendingDraftStorageKey();
+            function savePendingDraftsToStorage(periodKeyOverride) {
+                const key = getPendingDraftStorageKey(periodKeyOverride);
                 if (!key) return;
                 try {
                     if (dirtyNilaiMap.size === 0) {
@@ -1288,26 +1354,34 @@
             }
 
             function recoverPendingLocalDrafts() {
-                const key = getPendingDraftStorageKey();
+                const activePeriod = getActivePeriodKey(globalData.settings);
+                const key = getPendingDraftStorageKey(activePeriod);
                 if (!key) return 0;
-                try {
-                    const raw = localStorage.getItem(key);
-                    if (!raw) return 0;
-                    const parsed = JSON.parse(raw);
-                    if (!parsed || typeof parsed !== 'object') return 0;
-                    let recovered = 0;
-                    Object.keys(parsed).forEach((idNilai) => {
-                        const rowData = parsed[idNilai];
-                        if (Array.isArray(rowData) && rowData.length >= 11) {
-                            upsertNilaiRowInMemory(rowData);
-                            dirtyNilaiMap.set(idNilai, rowData);
-                            recovered++;
-                        }
-                    });
-                    return recovered;
-                } catch (e) {
-                    return 0;
+                let recovered = 0;
+                const loadFromStorageKey = (storageKey, removeAfterLoad) => {
+                    try {
+                        const raw = localStorage.getItem(storageKey);
+                        if (!raw) return;
+                        const parsed = JSON.parse(raw);
+                        if (!parsed || typeof parsed !== 'object') return;
+                        Object.keys(parsed).forEach((idNilai) => {
+                            const rowData = parsed[idNilai];
+                            if (Array.isArray(rowData) && rowData.length >= 11) {
+                                upsertNilaiRowInMemory(rowData);
+                                dirtyNilaiMap.set(idNilai, rowData);
+                                recovered++;
+                            }
+                        });
+                        if (removeAfterLoad) localStorage.removeItem(storageKey);
+                    } catch (e) {}
+                };
+                // Pulihkan draft lama (sebelum fitur pisah semester) HANYA jika periode legacy sedang aktif
+                if (currentUser && currentUser.username && isLegacyPeriodActive(globalData.settings, activePeriod)) {
+                    loadFromStorageKey(`erapor_pending_nilai_${currentUser.username}`, true);
                 }
+                loadFromStorageKey(key, false);
+                if (recovered > 0) savePendingDraftsToStorage(activePeriod);
+                return recovered;
             }
 
             function formatJamSekarang() {
@@ -1404,6 +1478,7 @@
                     return currentFlushPromise || true;
                 }
 
+                const targetPeriod = opts.periodKey || getActivePeriodKey(globalData.settings);
                 const snapshotEntries = Array.from(dirtyNilaiMap.entries());
                 const patchPayload = {};
                 snapshotEntries.forEach(([idNilai, rowData]) => {
@@ -1415,7 +1490,7 @@
 
                 const run = (async () => {
                     try {
-                        await db.ref('nilai').update(patchPayload, { keepalive: Boolean(opts.useKeepalive) });
+                        await db.ref(getActiveNilaiPath(targetPeriod)).update(patchPayload, { keepalive: Boolean(opts.useKeepalive) });
                         // Hapus hanya entry yang belum berubah lagi selama proses pengiriman & catat sebagai tersinkron
                         snapshotEntries.forEach(([idNilai, sentRow]) => {
                             syncedNilaiSignatures.set(idNilai, JSON.stringify(sentRow));
@@ -1424,7 +1499,7 @@
                             }
                         });
                         autosaveRetryCount = 0;
-                        savePendingDraftsToStorage();
+                        savePendingDraftsToStorage(targetPeriod);
                         lastAutosaveTimeStr = formatJamSekarang();
                         if (dirtyNilaiMap.size === 0) {
                             setAutosaveStatus('saved', `Tersimpan otomatis (${lastAutosaveTimeStr})`);
@@ -1432,7 +1507,7 @@
                         return true;
                     } catch (err) {
                         autosaveRetryCount++;
-                        savePendingDraftsToStorage();
+                        savePendingDraftsToStorage(targetPeriod);
                         const delayMs = Math.min(10000, autosaveRetryCount === 1 ? 2000 : (autosaveRetryCount === 2 ? 5000 : 10000));
                         setAutosaveStatus('retrying', `Koneksi terganggu — draft aman lokal, coba lagi...`);
                         if (!opts.useKeepalive) {
@@ -1491,7 +1566,7 @@
                 }
             });
 
-            function fetchDataAndInit() {
+            async function fetchDataAndInit() {
                 showLoading(true);
                 const cachedLogo = localStorage.getItem('app_logo') || '';
                 const queryOpts = {
@@ -1499,7 +1574,8 @@
                     username: currentUser ? currentUser.username : '',
                     logoSig: getLogoSignature(cachedLogo)
                 };
-                return db.ref('/').once('value', queryOpts).then((snapshot) => {
+                try {
+                    const snapshot = await db.ref('/').once('value', queryOpts);
                     const data = snapshot.val() || {};
                     const settings = Object.assign({}, data.settings || {});
                     if (settings['Logo Sekolah'] === '__CACHED__' && cachedLogo) {
@@ -1510,25 +1586,56 @@
                             localStorage.setItem('app_showLogo', settings['Tampilkan Logo'] || 'Ya');
                         } catch (e) {}
                     }
+                    const activePeriod = getActivePeriodKey(settings);
+                    const legacyActive = isLegacyPeriodActive(settings, activePeriod);
+                    const getNilaiId = r => (r[1] != null && r[3] != null) ? `${r[1]}_${r[3]}` : String(r[0] || '');
+                    const getPresensiId = r => r[0] != null ? String(r[0]) : '';
+
+                    let resolvedNilai = [];
+                    let resolvedPresensi = [];
+
+                    if (snapshot.apiVersion >= 3 || Boolean(data._activePeriod)) {
+                        // Server api/fb.js v3 sudah memisahkan nilai & presensi sesuai periode TA + Semester aktif
+                        resolvedNilai = normalizeKeyedRowsClient(data.nilai, getNilaiId);
+                        resolvedPresensi = normalizeKeyedRowsClient(data.presensi, getPresensiId);
+                    } else {
+                        // Fallback kompatibel 100% jika api/fb.js di server masih versi lama (v1/v2)
+                        let periodNilaiRaw = (data.nilai_periode && typeof data.nilai_periode === 'object') ? data.nilai_periode[activePeriod] : undefined;
+                        let periodPresensiRaw = (data.presensi_periode && typeof data.presensi_periode === 'object') ? data.presensi_periode[activePeriod] : undefined;
+                        if (periodNilaiRaw === undefined) {
+                            const tasks = [db.ref(getActiveNilaiPath(activePeriod)).once('value').then(s => s.val()).catch(() => null)];
+                            if (!currentUser || currentUser.role !== 'Guru') {
+                                tasks.push(db.ref(getActivePresensiPath(activePeriod)).once('value').then(s => s.val()).catch(() => null));
+                            } else {
+                                tasks.push(Promise.resolve(null));
+                            }
+                            const [fetchedNilai, fetchedPresensi] = await Promise.all(tasks);
+                            periodNilaiRaw = fetchedNilai;
+                            periodPresensiRaw = fetchedPresensi;
+                        }
+                        resolvedNilai = resolvePeriodRowsClient(data.nilai, periodNilaiRaw, legacyActive, getNilaiId);
+                        resolvedPresensi = resolvePeriodRowsClient(data.presensi, periodPresensiRaw, legacyActive, getPresensiId);
+                    }
+
                     globalData.settings = settings;
                     globalData.users = data.users ? Object.values(data.users).filter(x => x !== null) : [];
                     globalData.siswa = data.siswa ? Object.values(data.siswa).filter(x => x !== null) : [];
                     globalData.mapel = data.mapel ? Object.values(data.mapel).filter(x => x !== null) : [];
-                    globalData.nilai = normalizeKeyedRowsClient(data.nilai, r => (r[1] != null && r[3] != null) ? `${r[1]}_${r[3]}` : String(r[0] || ''));
+                    globalData.nilai = resolvedNilai;
                     syncedNilaiSignatures = new Map();
                     globalData.nilai.forEach(r => { if (Array.isArray(r) && r[0]) syncedNilaiSignatures.set(String(r[0]), JSON.stringify(r)); });
                     globalData.kelas = data.kelas ? Object.values(data.kelas).filter(x => x !== null) : [];
                     globalData.penugasan = data.penugasan ? Object.values(data.penugasan).filter(x => x !== null) : [];
-                    globalData.presensi = normalizeKeyedRowsClient(data.presensi, r => r[0] != null ? String(r[0]) : '');
+                    globalData.presensi = resolvedPresensi;
                     globalData._counts = data._counts || null;
 
                     applyDataToUI();
 
-                    // Pulihkan & sinkronkan otomatis draft nilai lokal yang belum sempat terkirim sebelumnya
+                    // Pulihkan & sinkronkan otomatis draft nilai lokal khusus untuk periode aktif saat ini
                     const recoveredCount = recoverPendingLocalDrafts();
                     if (recoveredCount > 0) {
                         setAutosaveStatus('saving', `Menyinkronkan ${recoveredCount} nilai tertunda...`);
-                        flushDirtyNilai({ silent: true });
+                        flushDirtyNilai({ silent: true, periodKey: activePeriod });
                     }
 
                     let currentActiveView = 'dashboard';
@@ -1539,7 +1646,10 @@
                     applyLogoUI();
                     showLoading(false);
                     return true;
-                }).catch(err => { handleDbError(err); return false; });
+                } catch (err) {
+                    handleDbError(err);
+                    return false;
+                }
             }
 
             async function refreshDataSeluruhnya() {
@@ -1806,19 +1916,20 @@
                         patchPayload[makeSafeFirebaseKey('n_', idNilai)] = rowData;
                     }
                 });
-                savePendingDraftsToStorage();
+                const targetPeriod = getActivePeriodKey(globalData.settings);
+                savePendingDraftsToStorage(targetPeriod);
 
                 try {
                     const keysToSave = Object.keys(patchPayload);
                     if (keysToSave.length > 0) {
-                        await db.ref('nilai').update(patchPayload);
+                        await db.ref(getActiveNilaiPath(targetPeriod)).update(patchPayload);
                     }
                     sentSnapshot.forEach((sentRow, idNilai) => {
                         syncedNilaiSignatures.set(idNilai, JSON.stringify(sentRow));
                         if (dirtyNilaiMap.get(idNilai) === sentRow) dirtyNilaiMap.delete(idNilai);
                     });
                     autosaveRetryCount = 0;
-                    savePendingDraftsToStorage();
+                    savePendingDraftsToStorage(targetPeriod);
                     lastAutosaveTimeStr = formatJamSekarang();
                     setAutosaveStatus('saved', `Semua nilai tersimpan (${lastAutosaveTimeStr})`);
                     showLoading(false);
@@ -1826,7 +1937,7 @@
                 } catch (err) {
                     setAutosaveStatus('retrying', 'Gagal terhubung — draft aman lokal, mencoba ulang...');
                     handleDbError(err);
-                    autosaveRetryTimer = setTimeout(() => { autosaveRetryTimer = null; flushDirtyNilai({ silent: true }); }, 3000);
+                    autosaveRetryTimer = setTimeout(() => { autosaveRetryTimer = null; flushDirtyNilai({ silent: true, periodKey: targetPeriod }); }, 3000);
                 }
             }
 
@@ -1859,7 +1970,7 @@
                     patchPayload[makeSafeFirebaseKey('p_', NIS)] = rowData;
                 });
                 rebuildDataIndexes();
-                db.ref('presensi').update(patchPayload).then(() => { showLoading(false); Swal.fire({icon: 'success', title: 'Tersimpan', timer: 1500, showConfirmButton: false}); }).catch(handleDbError);
+                db.ref(getActivePresensiPath()).update(patchPayload).then(() => { showLoading(false); Swal.fire({icon: 'success', title: 'Tersimpan', timer: 1500, showConfirmButton: false}); }).catch(handleDbError);
             }
 
             function initViewPengaturan() {
@@ -1881,17 +1992,79 @@
                 }
             }
 
-            function simpanPengaturan(e) {
+            async function simpanPengaturan(e) {
                 e.preventDefault();
+                const prevSettings = Object.assign({}, globalData.settings || {});
+                const prevTA = prevSettings['Tahun Ajaran'] || '';
+                const prevSmt = prevSettings['Semester'] || 'Ganjil';
+                const prevPeriodKey = makePeriodKey(prevTA, prevSmt);
+
+                const newTA = document.getElementById('setTahunAjaran').value.trim();
+                const newSmt = document.getElementById('setSemester').value;
+                const newPeriodKey = makePeriodKey(newTA, newSmt);
+                const periodChanged = (newPeriodKey !== prevPeriodKey);
+
+                // Kunci kepemilikan data nilai/presensi lama (/nilai & /presensi) ke periode Ganjil awal agar tidak pernah bocor ke Genap atau TA baru
+                const legacyOwner = String(prevSettings['Periode_Legacy_Nilai'] || '').trim() || makePeriodKey(prevTA || newTA, 'Ganjil');
+
                 const setObj = {
-                    "Tampilkan Logo": document.getElementById('setTampilkanLogo').value, "Nama Sekolah": document.getElementById('setNamaSekolah').value, "Alamat Sekolah": document.getElementById('setAlamatSekolah').value,
-                    "Tahun Ajaran": document.getElementById('setTahunAjaran').value, "Semester": document.getElementById('setSemester').value, "Nama Kepala Sekolah": document.getElementById('setNamaKepsek').value,
-                    "NIP Kepala Sekolah": document.getElementById('setNipKepsek').value, "Jumlah Penilaian": document.getElementById('setJumlahPenilaian').value, "Tempat Rapor": document.getElementById('setTempatRapor').value,
-                    "Tanggal Rapor": document.getElementById('setTanggalRapor').value, "Logo Sekolah": document.getElementById('setLogoBase64').value
+                    "Tampilkan Logo": document.getElementById('setTampilkanLogo').value,
+                    "Nama Sekolah": document.getElementById('setNamaSekolah').value,
+                    "Alamat Sekolah": document.getElementById('setAlamatSekolah').value,
+                    "Tahun Ajaran": newTA,
+                    "Semester": newSmt,
+                    "Nama Kepala Sekolah": document.getElementById('setNamaKepsek').value,
+                    "NIP Kepala Sekolah": document.getElementById('setNipKepsek').value,
+                    "Jumlah Penilaian": document.getElementById('setJumlahPenilaian').value,
+                    "Tempat Rapor": document.getElementById('setTempatRapor').value,
+                    "Tanggal Rapor": document.getElementById('setTanggalRapor').value,
+                    "Logo Sekolah": document.getElementById('setLogoBase64').value,
+                    "Periode_Legacy_Nilai": legacyOwner
                 };
-                showLoading(true); globalData.settings = Object.assign(globalData.settings || {}, setObj);
-                try { localStorage.setItem('app_logo', setObj['Logo Sekolah']); localStorage.setItem('app_schoolName', setObj['Nama Sekolah']); localStorage.setItem('app_showLogo', setObj['Tampilkan Logo']); } catch (err) {}
-                db.ref('settings').set(globalData.settings).then(() => { applyDataToUI(); applyLogoUI(); showLoading(false); Swal.fire({icon: 'success', title: 'Berhasil', timer: 1500, showConfirmButton: false}); }).catch(handleDbError);
+
+                showLoading(true);
+                try {
+                    // Jika ada draft nilai tertunda dari periode sebelumnya, kirim dulu ke periode lama sebelum berpindah
+                    if (periodChanged && dirtyNilaiMap.size > 0) {
+                        await flushDirtyNilai({ silent: true, periodKey: prevPeriodKey });
+                    }
+                    globalData.settings = Object.assign({}, prevSettings, setObj);
+                    try {
+                        localStorage.setItem('app_logo', setObj['Logo Sekolah']);
+                        localStorage.setItem('app_schoolName', setObj['Nama Sekolah']);
+                        localStorage.setItem('app_showLogo', setObj['Tampilkan Logo']);
+                    } catch (err) {}
+
+                    await db.ref('settings').set(globalData.settings);
+
+                    if (periodChanged) {
+                        dirtyNilaiMap.clear();
+                        syncedNilaiSignatures.clear();
+                        activeFormMapel = "";
+                        activeFormKelas = "";
+                        lastAutosaveTimeStr = "";
+                        ['areaInputNilai', 'areaInputPresensi', 'areaLeger', 'areaCetakRapor'].forEach(id => {
+                            const el = document.getElementById(id);
+                            if (el) el.classList.add('hidden');
+                        });
+                        await fetchDataAndInit();
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Periode Aktif Diperbarui',
+                            text: `Database nilai & presensi kini aktif untuk TA ${newTA} — Semester ${newSmt} (terpisah aman dari semester lain).`,
+                            timer: 2600,
+                            showConfirmButton: false
+                        });
+                    } else {
+                        applyDataToUI();
+                        applyLogoUI();
+                        showLoading(false);
+                        Swal.fire({icon: 'success', title: 'Berhasil', timer: 1500, showConfirmButton: false});
+                    }
+                } catch (err) {
+                    globalData.settings = prevSettings;
+                    handleDbError(err);
+                }
             }
 
             function initViewKelolaSiswa() { switchTabSiswa('tab-kelas'); renderTabelKelas(); renderTabelSiswa(); }
@@ -2312,7 +2485,8 @@
                     let mg = [ { s: { r: 0, c: 0 }, e: { r: 0, c: tC - 1 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: tC - 1 } }, { s: { r: 2, c: 0 }, e: { r: 2, c: tC - 1 } }, { s: { r: 7, c: 0 }, e: { r: 8, c: 0 } }, { s: { r: 7, c: 1 }, e: { r: 8, c: 1 } }, { s: { r: 7, c: 2 }, e: { r: 8, c: 2 } } ];
                     let cOff = 3; mL.forEach(() => { mg.push({ s: { r: 7, c: cOff }, e: { r: 7, c: cOff + 1 } }); cOff += 2; });
                     mg.push({ s: { r: 7, c: cOff }, e: { r: 8, c: cOff } }, { s: { r: 7, c: cOff+1 }, e: { r: 8, c: cOff+1 } }, { s: { r: 7, c: cOff+2 }, e: { r: 8, c: cOff+2 } }, { s: { r: 7, c: cOff+3 }, e: { r: 8, c: cOff+3 } }, { s: { r: 7, c: cOff+4 }, e: { r: 8, c: cOff+4 } }); ws['!merges'] = mg;
-                    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Leger"); XLSX.writeFile(wb, `Leger_PTS_${k}.xlsx`);
+                    const smtTag = sanitizeFileName((set['Semester'] || 'Ganjil'));
+                    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Leger"); XLSX.writeFile(wb, `Leger_PTS_${k}_Smt_${smtTag}.xlsx`);
                     showLoading(false);
                 } catch (err) { handleDbError(err); }
             }
@@ -3195,13 +3369,14 @@
                         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
                     });
 
+                    const smtFileTag = sanitizeFileName((globalData.settings && globalData.settings['Semester']) || 'Ganjil');
                     let fileName = '';
                     if (targets.length === 1) {
-                        fileName = `Nilai_PTS_${sanitizeFileName(targets[0].mapel)}_${sanitizeFileName(targets[0].kelas)}_${paperSize}.xlsx`;
+                        fileName = `Nilai_PTS_${sanitizeFileName(targets[0].mapel)}_${sanitizeFileName(targets[0].kelas)}_Smt_${smtFileTag}_${paperSize}.xlsx`;
                     } else if (!multiMapel) {
-                        fileName = `Nilai_PTS_${sanitizeFileName(targets[0].mapel)}_Semua_Kelas_${paperSize}.xlsx`;
+                        fileName = `Nilai_PTS_${sanitizeFileName(targets[0].mapel)}_Semua_Kelas_Smt_${smtFileTag}_${paperSize}.xlsx`;
                     } else {
-                        fileName = `Nilai_PTS_Semua_Mapel_${sanitizeFileName(activeDownloadContext.guru || 'Guru')}_${paperSize}.xlsx`;
+                        fileName = `Nilai_PTS_Semua_Mapel_${sanitizeFileName(activeDownloadContext.guru || 'Guru')}_Smt_${smtFileTag}_${paperSize}.xlsx`;
                     }
 
                     const url = window.URL.createObjectURL(blob);
