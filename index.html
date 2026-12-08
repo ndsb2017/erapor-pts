@@ -3,8 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" id="metaThemeColor" content="#f8fafc">
     <title>Sistem Penilaian & Rapor PTS</title>
+    <script>
+        (function() {
+            try {
+                if (localStorage.getItem('erapor_theme') === 'dark') {
+                    document.documentElement.classList.add('dark');
+                    var mc = document.getElementById('metaThemeColor');
+                    if (mc) mc.setAttribute('content', '#0b1120');
+                }
+            } catch (e) {}
+        })();
+    </script>
     <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -159,7 +170,163 @@
             input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea { font-size: 16px !important; }
         }
 
-        @media screen { #print-area { display: none !important; } }
+        @media screen {
+            #print-area { display: none !important; }
+
+            /* ===== MODE GELAP (DARK MODE) — KONTRAS TINGGI & NYAMAN DI MATA ===== */
+            html.dark { color-scheme: dark; }
+            html.dark body { background-color: #0b1120 !important; color: #e2e8f0 !important; }
+            html.dark #nativeLoaderBox { background-color: #0b1120 !important; }
+            html.dark #nativeLoaderBox p { color: #cbd5e1 !important; }
+            html.dark .native-spinner { border-color: #334155 !important; border-top-color: #10b981 !important; }
+            html.dark .loader { border-color: #334155 !important; border-top-color: #10b981 !important; }
+
+            /* Permukaan utama, kartu, header & tabel */
+            html.dark main.bg-slate-50,
+            html.dark #contentArea { background-color: #0b1120 !important; color: #e2e8f0 !important; }
+            html.dark header.bg-white { background-color: #0f172a !important; border-color: #1e293b !important; }
+            html.dark .bg-white { background-color: #1e293b !important; }
+            html.dark .bg-slate-50 { background-color: #162033 !important; }
+            html.dark .bg-slate-100 { background-color: #0f172a !important; }
+            html.dark .bg-slate-200,
+            html.dark .bg-slate-200\/80 { background-color: #17253b !important; }
+            html.dark .hover\:bg-slate-50:hover,
+            html.dark tbody tr.hover\:bg-slate-50:hover { background-color: #263549 !important; }
+            html.dark .hover\:bg-slate-100:hover,
+            html.dark .hover\:bg-slate-200:hover,
+            html.dark .hover\:bg-slate-200\/60:hover { background-color: #334155 !important; }
+
+            /* Sidebar & Header Login tetap elegan gelap */
+            html.dark #appSidebar { background-color: #090f1d !important; border-right: 1px solid #1e293b !important; }
+            html.dark #loginPage .bg-slate-800 { background-color: #0f172a !important; border-bottom: 1px solid #334155 !important; }
+
+            /* Border & garis pemisah */
+            html.dark .border-slate-100,
+            html.dark .border-slate-200,
+            html.dark .border-slate-300,
+            html.dark .border-b,
+            html.dark .border-r,
+            html.dark .border-t,
+            html.dark .border { border-color: #334155 !important; }
+            html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #334155 !important; }
+
+            /* Warna Font Kontras Tinggi agar seluruh teks terbaca jelas */
+            html.dark .text-slate-900:not(#appSidebar *),
+            html.dark .text-slate-800:not(#appSidebar *) { color: #f8fafc !important; }
+            html.dark .text-slate-700:not(#appSidebar *) { color: #e2e8f0 !important; }
+            html.dark .text-slate-600:not(#appSidebar *) { color: #cbd5e1 !important; }
+            html.dark .text-slate-500:not(#appSidebar *) { color: #94a3b8 !important; }
+            html.dark .text-slate-400:not(#appSidebar *) { color: #94a3b8 !important; }
+            html.dark .hover\:text-slate-900:hover,
+            html.dark .hover\:text-slate-700:hover { color: #f8fafc !important; }
+            html.dark .hover\:text-white:hover { color: #ffffff !important; }
+            html.dark table td,
+            html.dark table th { color: #e2e8f0; }
+            html.dark thead th { color: #cbd5e1 !important; }
+            html.dark thead th.bg-emerald-600 { background-color: #059669 !important; color: #ffffff !important; }
+            html.dark code { background-color: #0f172a; color: #6ee7b7; padding: 1px 6px; border-radius: 5px; }
+
+            /* Badge, status pill, highlight kolom & ikon berwarna */
+            html.dark .bg-emerald-50,
+            html.dark .bg-emerald-50\/50,
+            html.dark .bg-emerald-50\/70 { background-color: rgba(16, 185, 129, 0.16) !important; }
+            html.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.22) !important; }
+            html.dark .border-emerald-100 { border-color: rgba(16, 185, 129, 0.36) !important; }
+            html.dark .border-emerald-200 { border-color: rgba(16, 185, 129, 0.42) !important; }
+            html.dark .text-emerald-600,
+            html.dark .text-emerald-700 { color: #34d399 !important; }
+            html.dark .text-emerald-900 { color: #6ee7b7 !important; }
+            html.dark .hover\:bg-emerald-50:hover,
+            html.dark .hover\:bg-emerald-100:hover,
+            html.dark .hover\:bg-emerald-200:hover { background-color: rgba(16, 185, 129, 0.28) !important; }
+
+            html.dark .bg-blue-50,
+            html.dark .bg-blue-50\/70 { background-color: rgba(59, 130, 246, 0.16) !important; }
+            html.dark .bg-blue-100 { background-color: rgba(59, 130, 246, 0.22) !important; }
+            html.dark .border-blue-100,
+            html.dark .border-blue-200 { border-color: rgba(59, 130, 246, 0.42) !important; }
+            html.dark .text-blue-600,
+            html.dark .text-blue-700,
+            html.dark .text-blue-800 { color: #93c5fd !important; }
+            html.dark .hover\:bg-blue-600:hover { background-color: #2563eb !important; }
+
+            html.dark .bg-amber-50,
+            html.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.18) !important; }
+            html.dark .border-amber-200 { border-color: rgba(245, 158, 11, 0.42) !important; }
+            html.dark .text-amber-600,
+            html.dark .text-amber-700 { color: #fcd34d !important; }
+
+            html.dark .bg-rose-50,
+            html.dark .bg-rose-100 { background-color: rgba(244, 63, 94, 0.18) !important; }
+            html.dark .border-rose-200 { border-color: rgba(244, 63, 94, 0.42) !important; }
+            html.dark .text-rose-500,
+            html.dark .text-rose-600,
+            html.dark .text-rose-700 { color: #fda4af !important; }
+
+            html.dark .bg-indigo-50,
+            html.dark .bg-indigo-50\/70,
+            html.dark .bg-indigo-100 { background-color: rgba(99, 102, 241, 0.18) !important; }
+            html.dark .border-indigo-100 { border-color: rgba(99, 102, 241, 0.38) !important; }
+            html.dark .text-indigo-600,
+            html.dark .text-indigo-700,
+            html.dark .text-indigo-900 { color: #a5b4fc !important; }
+            html.dark .hover\:bg-indigo-50:hover,
+            html.dark .hover\:bg-indigo-200:hover { background-color: rgba(99, 102, 241, 0.28) !important; }
+
+            html.dark .bg-cyan-100 { background-color: rgba(6, 182, 212, 0.2) !important; }
+            html.dark .text-cyan-600 { color: #67e8f9 !important; }
+            html.dark .bg-orange-100 { background-color: rgba(249, 115, 22, 0.2) !important; }
+            html.dark .text-orange-600 { color: #fdba74 !important; }
+
+            /* Input, Select, Option & File Input kontras tinggi */
+            html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+            html.dark select,
+            html.dark textarea {
+                background-color: #0f172a !important;
+                color: #f8fafc !important;
+                border-color: #475569 !important;
+            }
+            html.dark input::placeholder,
+            html.dark textarea::placeholder { color: #94a3b8 !important; }
+            html.dark select option { background-color: #0f172a; color: #f8fafc; }
+            html.dark input[type="file"] { color: #cbd5e1 !important; }
+
+            /* Tombol aksi gelap (Tampilkan, Buat Leger, Cetak, Upload, Simpan Password) tetap menonjol */
+            html.dark button.bg-slate-800 {
+                background-color: #334155 !important;
+                color: #ffffff !important;
+                border: 1px solid #475569 !important;
+            }
+            html.dark button.bg-slate-800:hover { background-color: #475569 !important; }
+            html.dark .shadow-emerald-200,
+            html.dark .shadow-blue-200,
+            html.dark .shadow-orange-200,
+            html.dark .shadow-indigo-200 { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35) !important; }
+
+            /* Modal Download Nilai kartu pilihan A4/F4 & Orientasi */
+            html.dark .peer:checked + div {
+                border-color: #3b82f6 !important;
+                background-color: rgba(59, 130, 246, 0.22) !important;
+            }
+            html.dark .modal-box { background-color: #1e293b !important; border: 1px solid #334155 !important; }
+
+            /* Tombol toggle tema di header & login */
+            html.dark .theme-toggle-btn {
+                background-color: #1e293b !important;
+                color: #fde68a !important;
+                border-color: #475569 !important;
+            }
+            html.dark .theme-toggle-btn:hover { background-color: #334155 !important; }
+
+            /* SweetAlert2 agar ikut nyaman di mode gelap */
+            html.dark .swal2-popup {
+                background: #1e293b !important;
+                color: #f1f5f9 !important;
+                border: 1px solid #334155 !important;
+            }
+            html.dark .swal2-title { color: #f8fafc !important; }
+            html.dark .swal2-html-container { color: #cbd5e1 !important; }
+        }
         @media print {
             body * { visibility: hidden; }
             #print-area, #print-area * { visibility: visible; }
@@ -194,7 +361,11 @@
             <h2 class="text-center text-white text-lg font-medium tracking-wide">Memproses Data...</h2>
         </div>
 
-        <div id="loginPage" class="min-h-screen min-h-[100dvh] flex items-center justify-center p-4">
+        <div id="loginPage" class="min-h-screen min-h-[100dvh] flex items-center justify-center p-4 relative">
+            <button type="button" id="btnThemeToggleLogin" onclick="toggleThemeMode()" class="theme-toggle-btn fixed top-4 right-4 z-30 bg-white text-slate-700 hover:bg-slate-100 px-3.5 py-2 rounded-full text-xs font-bold transition-colors border border-slate-200 shadow-md flex items-center gap-2" title="Ganti Mode Gelap / Terang" aria-label="Ganti Mode Gelap atau Terang">
+                <i class="fa-solid fa-moon theme-toggle-icon text-sm text-indigo-600"></i>
+                <span class="theme-toggle-label">Mode Gelap</span>
+            </button>
             <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
                 <div class="bg-slate-800 p-6 sm:p-8 text-center relative overflow-hidden">
                     <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(circle at center, #10b981 0%, transparent 70%);"></div>
@@ -263,6 +434,10 @@
                         <h2 class="text-base sm:text-xl md:text-2xl font-bold text-slate-800 tracking-tight truncate" id="pageTitle">Dashboard</h2>
                     </div>
                     <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
+                        <button type="button" id="btnThemeToggleHeader" onclick="toggleThemeMode()" class="theme-toggle-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-2 md:px-3.5 md:py-2 rounded-full text-xs font-bold transition-colors border border-slate-200 shadow-sm flex items-center gap-1.5" title="Ganti Mode Gelap / Terang" aria-label="Ganti Mode Gelap atau Terang">
+                            <i class="fa-solid fa-moon theme-toggle-icon text-sm text-indigo-600"></i>
+                            <span class="hidden md:inline theme-toggle-label">Mode Gelap</span>
+                        </button>
                         <button onclick="refreshDataSeluruhnya()" class="bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 px-3 py-2 md:px-4 md:py-2 rounded-full text-xs font-bold transition-colors border border-emerald-200 shadow-sm flex items-center group" title="Refresh Data">
                             <i class="fa-solid fa-rotate mr-0 md:mr-2 group-hover:rotate-180 transition-transform duration-500"></i> <span class="hidden md:inline">Refresh Data</span>
                         </button>
@@ -3095,9 +3270,34 @@
                 }
             }
 
+            function applyThemeMode(mode) {
+                const isDark = mode === 'dark';
+                document.documentElement.classList.toggle('dark', isDark);
+                try { localStorage.setItem('erapor_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+                const mc = document.getElementById('metaThemeColor');
+                if (mc) mc.setAttribute('content', isDark ? '#0b1120' : '#f8fafc');
+                document.querySelectorAll('.theme-toggle-icon').forEach(icon => {
+                    icon.className = isDark
+                        ? 'fa-solid fa-sun theme-toggle-icon text-sm text-amber-400'
+                        : 'fa-solid fa-moon theme-toggle-icon text-sm text-indigo-600';
+                });
+                document.querySelectorAll('.theme-toggle-label').forEach(lbl => {
+                    lbl.innerText = isDark ? 'Mode Terang' : 'Mode Gelap';
+                });
+                document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+                    btn.setAttribute('title', isDark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap');
+                });
+            }
+
+            function toggleThemeMode() {
+                const nextMode = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+                applyThemeMode(nextMode);
+            }
+
             window.addEventListener('pageshow', resetLoginFields);
 
             document.addEventListener("DOMContentLoaded", () => {
+                applyThemeMode(localStorage.getItem('erapor_theme') === 'dark' ? 'dark' : 'light');
                 resetLoginFields();
                 requestAnimationFrame(() => requestAnimationFrame(() => {
                     var loader = document.getElementById('nativeLoaderBox');
