@@ -90,6 +90,48 @@ function normalizeKeyedRows(raw, getId) {
   return [];
 }
 
+function makePeriodKey(tahunAjaran, semester) {
+  const taRaw = String(tahunAjaran || "default").trim();
+  const smtRaw = String(semester || "Ganjil").trim();
+  const cleanTa = taRaw.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "default";
+  const cleanSmt = smtRaw.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "Ganjil";
+  return `${cleanTa}_${cleanSmt}`;
+}
+
+function getActivePeriodKey(settings) {
+  const set = settings && typeof settings === "object" ? settings : {};
+  return makePeriodKey(set["Tahun Ajaran"], set["Semester"]);
+}
+
+function isLegacyPeriodActive(settings, activePeriod) {
+  const set = settings && typeof settings === "object" ? settings : {};
+  const legacyOwner = String(set["Periode_Legacy_Nilai"] || "").trim();
+  if (legacyOwner) {
+    return legacyOwner === activePeriod;
+  }
+  const smt = String(set["Semester"] || "Ganjil").trim().toLowerCase();
+  return smt === "ganjil";
+}
+
+function resolvePeriodRows(legacyRaw, periodRaw, legacyActive, getId) {
+  const map = new Map();
+  if (legacyActive && legacyRaw) {
+    const legacyList = normalizeKeyedRows(legacyRaw, getId);
+    for (let i = 0; i < legacyList.length; i++) {
+      const id = getId(legacyList[i]);
+      if (id) map.set(id, legacyList[i]);
+    }
+  }
+  if (periodRaw) {
+    const periodList = normalizeKeyedRows(periodRaw, getId);
+    for (let i = 0; i < periodList.length; i++) {
+      const id = getId(periodList[i]);
+      if (id) map.set(id, periodList[i]);
+    }
+  }
+  return Array.from(map.values());
+}
+
 function projectDataForClient(rawData, role, username, logoSig) {
   const data = rawData && typeof rawData === "object" ? rawData : {};
   const settings = Object.assign({}, data.settings || {});
@@ -98,15 +140,30 @@ function projectDataForClient(rawData, role, username, logoSig) {
     settings["Logo Sekolah"] = "__CACHED__";
   }
 
+  const activePeriod = getActivePeriodKey(settings);
+  const legacyActive = isLegacyPeriodActive(settings, activePeriod);
+  const periodNilaiRaw =
+    data.nilai_periode && typeof data.nilai_periode === "object" ? data.nilai_periode[activePeriod] : null;
+  const periodPresensiRaw =
+    data.presensi_periode && typeof data.presensi_periode === "object" ? data.presensi_periode[activePeriod] : null;
+
   const allUsers = toArraySafe(data.users).filter(Array.isArray);
   const allSiswa = toArraySafe(data.siswa).filter(Array.isArray);
   const allMapel = toArraySafe(data.mapel).filter(Array.isArray);
   const allKelas = toArraySafe(data.kelas);
   const allPenugasan = toArraySafe(data.penugasan).filter(Array.isArray);
-  const allNilai = normalizeKeyedRows(data.nilai, (r) =>
-    r[1] != null && r[3] != null ? `${r[1]}_${r[3]}` : String(r[0] || "")
+  const allNilai = resolvePeriodRows(
+    data.nilai,
+    periodNilaiRaw,
+    legacyActive,
+    (r) => (r[1] != null && r[3] != null ? `${r[1]}_${r[3]}` : String(r[0] || ""))
   );
-  const allPresensi = normalizeKeyedRows(data.presensi, (r) => (r[0] != null ? String(r[0]) : ""));
+  const allPresensi = resolvePeriodRows(
+    data.presensi,
+    periodPresensiRaw,
+    legacyActive,
+    (r) => (r[0] != null ? String(r[0]) : "")
+  );
 
   let manualClasses = [];
   try {
@@ -146,7 +203,8 @@ function projectDataForClient(rawData, role, username, logoSig) {
       kelas: allKelas,
       penugasan: filteredPenugasan,
       presensi: [],
-      _counts: counts
+      _counts: counts,
+      _activePeriod: activePeriod
     };
   }
 
@@ -171,11 +229,12 @@ function projectDataForClient(rawData, role, username, logoSig) {
       kelas: allKelas,
       penugasan: filteredPenugasan,
       presensi: filteredPresensi,
-      _counts: counts
+      _counts: counts,
+      _activePeriod: activePeriod
     };
   }
 
-  // Admin atau default: kembalikan seluruh data dengan nilai & presensi sudah terdeduplikasi
+  // Admin atau default: kembalikan seluruh data periode aktif dengan nilai & presensi sudah terdeduplikasi
   return {
     settings,
     users: allUsers,
@@ -185,7 +244,8 @@ function projectDataForClient(rawData, role, username, logoSig) {
     kelas: allKelas,
     penugasan: allPenugasan,
     presensi: allPresensi,
-    _counts: counts
+    _counts: counts,
+    _activePeriod: activePeriod
   };
 }
 
@@ -215,11 +275,11 @@ module.exports = async function handler(req, res) {
 
       const trimmed = (text || "").trim();
 
-      // Optimasi payload berdasarkan role & cache logo pada root fetch
-      if (cleanPath === "" && (role || logoSig)) {
+      // Optimasi payload berdasarkan periode aktif (TA & Semester), role, & cache logo pada root fetch
+      if (cleanPath === "") {
         const parsed = trimmed ? JSON.parse(trimmed) : {};
         const projected = projectDataForClient(parsed, role, username, logoSig);
-        return res.status(200).json({ success: true, apiVersion: 2, data: projected });
+        return res.status(200).json({ success: true, apiVersion: 3, data: projected });
       }
 
       // Optimasi logo pada fetch /settings saat halaman login dibuka
@@ -228,12 +288,12 @@ module.exports = async function handler(req, res) {
         if (parsed && parsed["Logo Sekolah"] && getLogoSignature(parsed["Logo Sekolah"]) === logoSig) {
           parsed["Logo Sekolah"] = "__CACHED__";
         }
-        return res.status(200).json({ success: true, apiVersion: 2, data: parsed });
+        return res.status(200).json({ success: true, apiVersion: 3, data: parsed });
       }
 
       const jsonPayload = trimmed ? trimmed : "null";
       res.setHeader("Content-Type", "application/json; charset=utf-8");
-      return res.status(200).send(`{"success":true,"apiVersion":2,"data":${jsonPayload}}`);
+      return res.status(200).send(`{"success":true,"apiVersion":3,"data":${jsonPayload}}`);
     }
 
     // Parse body untuk PUT / POST / PATCH
@@ -257,7 +317,7 @@ module.exports = async function handler(req, res) {
       }
       const keyCount = Object.keys(body.data).length;
       if (keyCount === 0) {
-        return res.status(200).json({ success: true, patchedKeys: 0, savedAt: new Date().toISOString() });
+        return res.status(200).json({ success: true, apiVersion: 3, patchedKeys: 0, savedAt: new Date().toISOString() });
       }
 
       const targetUrl = `${baseUrl}${cleanPath}.json?auth=${encodeURIComponent(secret)}`;
@@ -277,7 +337,7 @@ module.exports = async function handler(req, res) {
 
       return res.status(200).json({
         success: true,
-        apiVersion: 2,
+        apiVersion: 3,
         patchedKeys: keyCount,
         savedAt: new Date().toISOString()
       });
