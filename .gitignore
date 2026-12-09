@@ -1,0 +1,10 @@
+# File lokal & rahasia (tidak ikut ter-upload ke GitHub / Vercel)
+.env
+.env.*
+*.log
+*.tmp
+Thumbs.db
+.DS_Store
+node_modules/
+.vercel/
+deploy-github-vercel.bat
