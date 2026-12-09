@@ -532,14 +532,191 @@
             }
             html.dark .theme-toggle-btn:hover { background-color: #334155 !important; }
 
-            /* SweetAlert2 agar ikut nyaman di mode gelap */
+            /* SweetAlert2 modern & responsif (Mode Terang & Mode Gelap) */
+            .swal2-container.swal2-backdrop-show {
+                backdrop-filter: blur(4px);
+                -webkit-backdrop-filter: blur(4px);
+            }
+            .swal2-popup {
+                border-radius: 1.5rem !important;
+                font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif !important;
+                box-shadow: 0 24px 60px -14px rgba(15, 23, 42, 0.26) !important;
+            }
+            .swal-logout-popup {
+                width: min(92vw, 420px) !important;
+                padding: 1.75rem 1.5rem 1.5rem !important;
+                overflow: hidden !important;
+                position: relative !important;
+                border: 1px solid rgba(226, 232, 240, 0.9) !important;
+            }
+            .swal-logout-popup::before {
+                content: "";
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: linear-gradient(90deg, #e11d48 0%, #f43f5e 52%, #f59e0b 100%);
+            }
+            .swal-logout-close {
+                color: #94a3b8 !important;
+                font-size: 1.35rem !important;
+                top: 0.75rem !important;
+                right: 0.75rem !important;
+                transition: color 0.15s ease !important;
+            }
+            .swal-logout-close:hover { color: #334155 !important; }
+            .swal-logout-icon-wrap {
+                width: 64px;
+                height: 64px;
+                margin: 0 auto 1rem;
+                border-radius: 1.25rem;
+                background: linear-gradient(145deg, #fff1f2 0%, #ffe4e6 100%);
+                border: 1px solid #fecdd3;
+                box-shadow: 0 10px 24px -8px rgba(225, 29, 72, 0.25);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #e11d48;
+                font-size: 1.5rem;
+            }
+            .swal-logout-title {
+                font-size: 1.25rem;
+                font-weight: 800;
+                color: #0f172a;
+                letter-spacing: -0.015em;
+                margin-bottom: 0.5rem;
+            }
+            .swal-logout-user-chip {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.45rem;
+                max-width: 100%;
+                padding: 0.35rem 0.85rem;
+                border-radius: 9999px;
+                background: #f1f5f9;
+                border: 1px solid #e2e8f0;
+                font-size: 0.75rem;
+                font-weight: 700;
+                color: #334155;
+                margin-bottom: 0.85rem;
+            }
+            .swal-logout-role-tag {
+                padding: 0.1rem 0.5rem;
+                border-radius: 9999px;
+                background: rgba(16, 185, 129, 0.12);
+                color: #047857;
+                font-size: 0.65rem;
+                font-weight: 800;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                flex-shrink: 0;
+            }
+            .swal-logout-desc {
+                font-size: 0.84rem;
+                line-height: 1.6;
+                color: #64748b;
+                margin: 0 auto;
+                max-width: 340px;
+            }
+            .swal-logout-sync-note {
+                margin-top: 0.85rem;
+                padding: 0.65rem 0.85rem;
+                border-radius: 0.85rem;
+                background: #fffbeb;
+                border: 1px solid #fde68a;
+                color: #b45309;
+                font-size: 0.75rem;
+                font-weight: 600;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.45rem;
+            }
+            .swal-logout-actions {
+                width: 100% !important;
+                display: flex !important;
+                gap: 0.65rem !important;
+                margin-top: 1.35rem !important;
+                padding: 0 !important;
+            }
+            .swal-logout-cancel,
+            .swal-logout-confirm {
+                flex: 1 1 0%;
+                min-height: 44px;
+                padding: 0.7rem 1rem;
+                border-radius: 0.85rem;
+                font-size: 0.875rem;
+                font-weight: 700;
+                cursor: pointer;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                gap: 0.5rem !important;
+                transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+            }
+            .swal-logout-cancel {
+                background: #f1f5f9;
+                color: #334155;
+                border: 1px solid #cbd5e1;
+            }
+            .swal-logout-cancel:hover { background: #e2e8f0; color: #0f172a; }
+            .swal-logout-confirm {
+                background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+                color: #ffffff;
+                border: 1px solid rgba(225, 29, 72, 0.2);
+                box-shadow: 0 10px 22px -8px rgba(225, 29, 72, 0.55);
+            }
+            .swal-logout-confirm:hover {
+                filter: brightness(1.06);
+                box-shadow: 0 14px 26px -8px rgba(225, 29, 72, 0.65);
+            }
+            .swal-toast-modern {
+                border-radius: 1rem !important;
+                border: 1px solid #d1fae5 !important;
+                box-shadow: 0 16px 36px -10px rgba(15, 23, 42, 0.18) !important;
+            }
+
             html.dark .swal2-popup {
-                background: #1e293b !important;
+                background: #162033 !important;
                 color: #f1f5f9 !important;
                 border: 1px solid #334155 !important;
+                box-shadow: 0 28px 64px -14px rgba(0, 0, 0, 0.65) !important;
             }
             html.dark .swal2-title { color: #f8fafc !important; }
             html.dark .swal2-html-container { color: #cbd5e1 !important; }
+            html.dark .swal-logout-close:hover { color: #f8fafc !important; }
+            html.dark .swal-logout-icon-wrap {
+                background: rgba(244, 63, 94, 0.16);
+                border-color: rgba(244, 63, 94, 0.38);
+                color: #fb7185;
+                box-shadow: 0 12px 28px -8px rgba(244, 63, 94, 0.35);
+            }
+            html.dark .swal-logout-title { color: #f8fafc; }
+            html.dark .swal-logout-user-chip {
+                background: #0f172a;
+                border-color: #334155;
+                color: #e2e8f0;
+            }
+            html.dark .swal-logout-role-tag {
+                background: rgba(16, 185, 129, 0.18);
+                color: #6ee7b7;
+            }
+            html.dark .swal-logout-desc { color: #94a3b8; }
+            html.dark .swal-logout-sync-note {
+                background: rgba(245, 158, 11, 0.16);
+                border-color: rgba(245, 158, 11, 0.38);
+                color: #fcd34d;
+            }
+            html.dark .swal-logout-cancel {
+                background: #1e293b;
+                color: #e2e8f0;
+                border-color: #475569;
+            }
+            html.dark .swal-logout-cancel:hover { background: #334155; color: #ffffff; }
+            html.dark .swal-toast-modern {
+                border-color: rgba(16, 185, 129, 0.4) !important;
+            }
         }
         @media print {
             body * { visibility: hidden; }
@@ -2157,7 +2334,43 @@
             }
 
             function logout() {
-                Swal.fire({ title: 'Keluar Sistem?', icon: 'question', showCancelButton: true, confirmButtonColor: '#e11d48', cancelButtonColor: '#10b981', confirmButtonText: 'Ya' }).then(async (res) => {
+                const userName = (currentUser && currentUser.nama) ? String(currentUser.nama) : 'Pengguna';
+                const userRole = (currentUser && currentUser.role) ? String(currentUser.role) : '';
+                const pendingCount = dirtyNilaiMap.size;
+                const syncHtml = pendingCount > 0
+                    ? `<div class="swal-logout-sync-note"><i class="fa-solid fa-cloud-arrow-up"></i><span>${pendingCount} perubahan nilai belum tersinkron akan disimpan otomatis sebelum keluar.</span></div>`
+                    : '';
+                const roleBadgeHtml = userRole
+                    ? `<span class="swal-logout-role-tag">${escapeHtmlAttr(userRole)}</span>`
+                    : '';
+
+                Swal.fire({
+                    html: `<div style="text-align:center;">
+                        <div class="swal-logout-icon-wrap"><i class="fa-solid fa-right-from-bracket"></i></div>
+                        <h3 class="swal-logout-title">Konfirmasi Keluar Sistem</h3>
+                        <div class="swal-logout-user-chip">
+                            <i class="fa-solid fa-circle-user" style="color:#10b981;font-size:0.9rem;flex-shrink:0;"></i>
+                            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtmlAttr(userName)}</span>
+                            ${roleBadgeHtml}
+                        </div>
+                        <p class="swal-logout-desc">Apakah Anda yakin ingin mengakhiri sesi saat ini? Anda dapat masuk kembali kapan saja menggunakan akun Anda.</p>
+                        ${syncHtml}
+                    </div>`,
+                    showCancelButton: true,
+                    showCloseButton: true,
+                    reverseButtons: true,
+                    focusCancel: true,
+                    buttonsStyling: false,
+                    confirmButtonText: '<i class="fa-solid fa-right-from-bracket mr-1"></i><span>Ya, Keluar</span>',
+                    cancelButtonText: 'Batal',
+                    customClass: {
+                        popup: 'swal-logout-popup',
+                        closeButton: 'swal-logout-close',
+                        actions: 'swal-logout-actions',
+                        confirmButton: 'swal-logout-confirm',
+                        cancelButton: 'swal-logout-cancel'
+                    }
+                }).then(async (res) => {
                     if (res.isConfirmed) {
                         if (dirtyNilaiMap.size > 0) {
                             showLoading(true);
@@ -2174,6 +2387,19 @@
                         document.getElementById('appWrapper').classList.add('hidden'); document.getElementById('loginPage').classList.remove('hidden');
                         document.getElementById('loginForm').reset(); resetLoginFields(); hideAllViews();
                         updateMaintenanceBanners(latestPublicSettings);
+
+                        const farewellPunct = userName.trim().endsWith('.') ? '' : '.';
+                        Swal.fire({
+                            toast: true,
+                            position: window.innerWidth < 640 ? 'bottom' : 'bottom-end',
+                            icon: 'success',
+                            title: 'Berhasil Keluar',
+                            text: `Terima kasih, ${userName}${farewellPunct} Sampai jumpa kembali!`,
+                            showConfirmButton: false,
+                            timer: 2600,
+                            timerProgressBar: true,
+                            customClass: { popup: 'swal-toast-modern' }
+                        });
                     }
                 });
             }
