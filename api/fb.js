@@ -249,6 +249,84 @@ function projectDataForClient(rawData, role, username, logoSig) {
   };
 }
 
+async function fetchNodeJson(baseUrl, secret, nodePath) {
+  const clean = String(nodePath || "").replace(/^\/+|\/+$/g, "");
+  const url = `${baseUrl}${clean}.json?auth=${encodeURIComponent(secret)}`;
+  const res = await fetchWithRetry(url, { method: "GET" });
+  const text = await res.text();
+  if (!res.ok) {
+    throw new Error(`Gagal membaca Firebase (${clean || "/"}, HTTP ${res.status}): ${text}`);
+  }
+  const trimmed = (text || "").trim();
+  if (!trimmed || trimmed === "null") return null;
+  return JSON.parse(trimmed);
+}
+
+/**
+ * Mengambil hanya node Firebase yang dibutuhkan untuk periode aktif (tidak pernah mengunduh arsip semester lain).
+ * Jika client mengirim periodHint yang cocok dengan settings terbaru, seluruh data selesai dalam 1 batch paralel!
+ */
+async function fetchActiveDatabaseParallel(baseUrl, secret, role, periodHint, legacyHint) {
+  const isGuru = role === "Guru";
+  const safeHint = String(periodHint || "").replace(/[^A-Za-z0-9_]/g, "");
+  const wantLegacyPreload = legacyHint === "1" || !safeHint;
+
+  const jobs = {
+    settings: fetchNodeJson(baseUrl, secret, "settings"),
+    users: fetchNodeJson(baseUrl, secret, "users"),
+    siswa: fetchNodeJson(baseUrl, secret, "siswa"),
+    mapel: fetchNodeJson(baseUrl, secret, "mapel"),
+    kelas: fetchNodeJson(baseUrl, secret, "kelas"),
+    penugasan: fetchNodeJson(baseUrl, secret, "penugasan")
+  };
+  if (safeHint) {
+    jobs.periodNilai = fetchNodeJson(baseUrl, secret, `nilai_periode/${safeHint}`);
+    if (!isGuru) jobs.periodPresensi = fetchNodeJson(baseUrl, secret, `presensi_periode/${safeHint}`);
+  }
+  if (wantLegacyPreload) {
+    jobs.legacyNilai = fetchNodeJson(baseUrl, secret, "nilai");
+    if (!isGuru) jobs.legacyPresensi = fetchNodeJson(baseUrl, secret, "presensi");
+  }
+
+  const keys = Object.keys(jobs);
+  const vals = await Promise.all(keys.map((k) => jobs[k]));
+  const fetched = {};
+  for (let i = 0; i < keys.length; i++) fetched[keys[i]] = vals[i];
+
+  const settings = fetched.settings && typeof fetched.settings === "object" ? fetched.settings : {};
+  const activePeriod = getActivePeriodKey(settings);
+  const legacyActive = isLegacyPeriodActive(settings, activePeriod);
+
+  // Ambil node tambahan hanya jika periodHint kosong atau berbeda dari periode aktif terbaru
+  const extraJobs = {};
+  if (safeHint !== activePeriod) {
+    extraJobs.periodNilai = fetchNodeJson(baseUrl, secret, `nilai_periode/${activePeriod}`);
+    if (!isGuru) extraJobs.periodPresensi = fetchNodeJson(baseUrl, secret, `presensi_periode/${activePeriod}`);
+  }
+  if (legacyActive && !wantLegacyPreload) {
+    extraJobs.legacyNilai = fetchNodeJson(baseUrl, secret, "nilai");
+    if (!isGuru) extraJobs.legacyPresensi = fetchNodeJson(baseUrl, secret, "presensi");
+  }
+  const extraKeys = Object.keys(extraJobs);
+  if (extraKeys.length > 0) {
+    const extraVals = await Promise.all(extraKeys.map((k) => extraJobs[k]));
+    for (let i = 0; i < extraKeys.length; i++) fetched[extraKeys[i]] = extraVals[i];
+  }
+
+  return {
+    settings,
+    users: fetched.users,
+    siswa: fetched.siswa,
+    mapel: fetched.mapel,
+    kelas: fetched.kelas,
+    penugasan: fetched.penugasan,
+    nilai: legacyActive ? fetched.legacyNilai : null,
+    presensi: legacyActive && !isGuru ? fetched.legacyPresensi : null,
+    nilai_periode: { [activePeriod]: fetched.periodNilai || null },
+    presensi_periode: { [activePeriod]: !isGuru ? (fetched.periodPresensi || null) : null }
+  };
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
@@ -261,6 +339,16 @@ module.exports = async function handler(req, res) {
       const role = String(req.query.role || "");
       const username = String(req.query.username || "");
       const logoSig = String(req.query.logoSig || "");
+      const periodHint = String(req.query.periodHint || "");
+      const legacyHint = String(req.query.legacyHint || "");
+
+      // Optimasi payload super cepat: ambil hanya node periode aktif secara paralel tanpa mengunduh arsip semester lain
+      if (cleanPath === "") {
+        const activeRaw = await fetchActiveDatabaseParallel(baseUrl, secret, role, periodHint, legacyHint);
+        const projected = projectDataForClient(activeRaw, role, username, logoSig);
+        return res.status(200).json({ success: true, apiVersion: 3, data: projected });
+      }
+
       const targetUrl = `${baseUrl}${cleanPath}.json?auth=${encodeURIComponent(secret)}`;
 
       const fbRes = await fetchWithRetry(targetUrl, { method: "GET" });
@@ -274,13 +362,6 @@ module.exports = async function handler(req, res) {
       }
 
       const trimmed = (text || "").trim();
-
-      // Optimasi payload berdasarkan periode aktif (TA & Semester), role, & cache logo pada root fetch
-      if (cleanPath === "") {
-        const parsed = trimmed ? JSON.parse(trimmed) : {};
-        const projected = projectDataForClient(parsed, role, username, logoSig);
-        return res.status(200).json({ success: true, apiVersion: 3, data: projected });
-      }
 
       // Optimasi logo pada fetch /settings saat halaman login dibuka
       if (cleanPath === "settings" && logoSig) {
