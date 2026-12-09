@@ -465,7 +465,10 @@
             html.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.18) !important; }
             html.dark .border-amber-200 { border-color: rgba(245, 158, 11, 0.42) !important; }
             html.dark .text-amber-600,
-            html.dark .text-amber-700 { color: #fcd34d !important; }
+            html.dark .text-amber-700,
+            html.dark .text-amber-800 { color: #fcd34d !important; }
+            html.dark .hover\:bg-amber-200:hover { background-color: rgba(245, 158, 11, 0.3) !important; }
+            html.dark .swal-maint-pill { color: #fcd34d !important; background: rgba(245, 158, 11, 0.18) !important; border-color: rgba(245, 158, 11, 0.42) !important; }
 
             html.dark .bg-rose-50,
             html.dark .bg-rose-100 { background-color: rgba(244, 63, 94, 0.18) !important; }
@@ -593,6 +596,18 @@
                     <p class="text-slate-600 text-sm mt-1.5 relative z-10 font-semibold tracking-wide" id="loginSchoolName">Sistem Informasi Penilaian</p>
                 </div>
                 <div class="p-6 sm:p-8">
+                    <div id="loginMaintenanceBanner" class="hidden mb-5 p-3.5 sm:p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800">
+                        <div class="flex items-start gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center shrink-0 mt-0.5">
+                                <i class="fa-solid fa-screwdriver-wrench text-amber-600 text-sm"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs font-extrabold uppercase tracking-wider text-amber-700 mb-1">Aplikasi Sedang Maintenance</p>
+                                <p id="loginMaintenanceText" class="text-xs text-slate-600 leading-relaxed">Aplikasi sedang dalam pemeliharaan sistem untuk peningkatan layanan. Mohon maaf atas ketidaknyamanannya.</p>
+                                <p class="text-[11px] font-semibold text-amber-700 mt-1.5"><i class="fa-solid fa-user-shield mr-1"></i>Sementara hanya akun <b>Admin</b> yang dapat masuk.</p>
+                            </div>
+                        </div>
+                    </div>
                     <form id="loginForm" onsubmit="handleLogin(event)" autocomplete="off">
                         <div class="mb-4">
                             <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Username</label>
@@ -679,6 +694,18 @@
                     </div>
                 </header>
 
+                <div id="adminMaintenanceBanner" class="hidden bg-amber-50 border-b border-amber-200 px-4 sm:px-6 md:px-8 py-2.5 shrink-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                        <div class="flex items-center gap-2.5 text-amber-700 min-w-0">
+                            <span class="w-7 h-7 rounded-lg bg-amber-100 border border-amber-200 flex items-center justify-center shrink-0"><i class="fa-solid fa-screwdriver-wrench text-amber-600 text-xs"></i></span>
+                            <span class="font-medium leading-snug"><b class="font-bold">Mode Maintenance Aktif:</b> Akses aplikasi dibatasi khusus untuk <b>Admin</b>. Akun Guru &amp; Wali Kelas sementara tidak dapat login.</span>
+                        </div>
+                        <button type="button" onclick="switchView('pengaturan')" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-700 font-bold text-xs border border-amber-200 transition-colors shrink-0">
+                            <i class="fa-solid fa-sliders mr-1.5"></i>Atur Status
+                        </button>
+                    </div>
+                </div>
+
                 <div class="flex-1 overflow-auto touch-scroll p-3.5 sm:p-6 md:p-8" id="contentArea">
                     
                     <div id="view-dashboard" class="view-section hidden">
@@ -707,24 +734,24 @@
                                         <i class="fa-solid fa-calendar-check text-emerald-600"></i>
                                         <span id="dashPeriodBadge">Periode Aktif</span>
                                     </span>
-                                    <h3 class="text-xl md:text-2xl font-extrabold text-slate-800 tracking-tight">Selamat Datang di Sistem Penilaian PTS</h3>
+                                    <h3 class="text-xl md:text-2xl font-extrabold text-slate-800 tracking-tight">Selamat Datang di Erapor Tengah Semester</h3>
                                 </div>
                             </div>
-                            <p class="text-slate-500 mb-6 leading-relaxed relative z-10 max-w-3xl text-sm sm:text-base">Aplikasi ini memfasilitasi guru, wali kelas, dan admin untuk mengelola nilai PTS, presensi, leger, serta cetak rapor secara cepat, rapi, dan aman di Cloud Firebase.</p>
+                            <p class="text-slate-500 mb-6 leading-relaxed relative z-10 max-w-3xl text-sm sm:text-base">Aplikasi ini memfasilitasi guru, wali kelas, dan admin dalam mengelola penilaian tengah semester, presensi, leger kelas, hingga pencetakan rapor siswa secara cepat, rapi, dan terpadu.</p>
                             
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10">
                                 <div class="p-4 sm:p-5 bg-slate-50 border border-slate-200/80 rounded-2xl text-sm flex items-start gap-3.5">
-                                    <div class="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0 mt-0.5"><i class="fa-solid fa-cloud-arrow-up text-lg text-emerald-600"></i></div>
+                                    <div class="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0 mt-0.5"><i class="fa-solid fa-clipboard-check text-lg text-emerald-600"></i></div>
                                     <div>
-                                        <strong class="block mb-1 text-slate-800 text-sm font-bold">Autosave &amp; Pisah Semester Otomatis</strong>
-                                        <p class="text-slate-600 text-xs sm:text-sm leading-relaxed">Perubahan nilai tersimpan otomatis tanpa bentrok antar guru, dan database terpisah aman per Tahun Ajaran &amp; Semester.</p>
+                                        <strong class="block mb-1 text-slate-800 text-sm font-bold">Pengelolaan Nilai Mudah &amp; Rapi</strong>
+                                        <p class="text-slate-600 text-xs sm:text-sm leading-relaxed">Guru dapat menginput, mengunggah, maupun mengunduh rekap nilai siswa dengan praktis. Setiap perubahan nilai tersimpan otomatis dan tertata rapi untuk tiap semester.</p>
                                     </div>
                                 </div>
                                 <div class="p-4 sm:p-5 bg-slate-50 border border-slate-200/80 rounded-2xl text-sm flex items-start gap-3.5">
-                                    <div class="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center shrink-0 mt-0.5"><i class="fa-solid fa-shield-halved text-lg text-blue-600"></i></div>
+                                    <div class="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center shrink-0 mt-0.5"><i class="fa-solid fa-award text-lg text-blue-600"></i></div>
                                     <div>
-                                        <strong class="block mb-1 text-slate-800 text-sm font-bold">Koneksi Terproteksi (Vercel + Firebase)</strong>
-                                        <p class="text-slate-600 text-xs sm:text-sm leading-relaxed">Seluruh akses baca &amp; tulis dijembatani API server aman (<code>/api/fb</code> &amp; <code>/api/auth</code>) sehingga database tetap terlindungi.</p>
+                                        <strong class="block mb-1 text-slate-800 text-sm font-bold">Data Terjaga &amp; Siap Cetak Rapor</strong>
+                                        <p class="text-slate-600 text-xs sm:text-sm leading-relaxed">Seluruh data penilaian, sikap, dan kehadiran siswa tercatat secara aman untuk memudahkan penyusunan leger kelas serta pencetakan rapor tengah semester.</p>
                                     </div>
                                 </div>
                             </div>
@@ -986,6 +1013,43 @@
                                     <div class="col-span-1 md:col-span-2 border-t border-slate-100 pt-4 mt-2"><h4 class="text-sm font-bold text-slate-700 mb-4"><i class="fa-solid fa-map-location-dot text-blue-500 mr-2"></i>Tempat & Tanggal Rapor</h4></div>
                                     <div><label class="block text-sm font-semibold text-slate-600 mb-2">Tempat Cetak Rapor</label><input type="text" id="setTempatRapor" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 bg-slate-50 font-medium"></div>
                                     <div><label class="block text-sm font-semibold text-slate-600 mb-2">Tanggal Cetak Rapor</label><input type="date" id="setTanggalRapor" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 bg-slate-50 font-medium"></div>
+
+                                    <div class="col-span-1 md:col-span-2 border-t border-slate-100 pt-5 mt-2">
+                                        <div class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50 space-y-4">
+                                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                                <div class="flex items-center gap-2.5">
+                                                    <div class="w-9 h-9 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center shrink-0">
+                                                        <i class="fa-solid fa-screwdriver-wrench text-amber-600 text-sm"></i>
+                                                    </div>
+                                                    <div>
+                                                        <h4 class="text-sm font-bold text-slate-800 leading-tight">Status Akses &amp; Mode Maintenance</h4>
+                                                        <p class="text-xs text-slate-500 mt-0.5">Batasi sementara akses aplikasi khusus untuk Admin saat dilakukan pemeliharaan.</p>
+                                                    </div>
+                                                </div>
+                                                <span id="badgeMaintenancePreview" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto shrink-0">
+                                                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                                    Sistem Online
+                                                </span>
+                                            </div>
+                                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                <div>
+                                                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Mode Akses Aplikasi</label>
+                                                    <select id="setMaintenanceMode" onchange="updateMaintenancePreviewUI()" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl bg-white font-semibold text-slate-700">
+                                                        <option value="Nonaktif">Normal — Semua Pengguna Dapat Login</option>
+                                                        <option value="Aktif">Mode Maintenance — Khusus Admin Saja</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Pesan Notifikasi Maintenance (Opsional)</label>
+                                                    <textarea id="setMaintenanceMessage" rows="2" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl bg-white text-sm font-medium text-slate-700 resize-y" placeholder="Aplikasi E-Rapor Tengah Semester sedang dalam pemeliharaan sistem untuk peningkatan layanan. Mohon maaf atas ketidaknyamanannya, silakan coba kembali beberapa saat lagi."></textarea>
+                                                </div>
+                                            </div>
+                                            <div id="maintenanceHintBox" class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-700 hidden flex items-start gap-2">
+                                                <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 shrink-0"></i>
+                                                <span>Saat <b>Mode Maintenance</b> aktif dan disimpan, hanya akun <b>Admin</b> yang dapat mengakses aplikasi. Akun <b>Guru</b> dan <b>Wali Kelas</b> tidak dapat login dan akan menerima pemberitahuan resmi bahwa aplikasi sedang maintenance.</span>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="flex justify-end pt-4 border-t border-slate-100">
                                     <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-md shadow-blue-200 flex items-center"><i class="fa-solid fa-save mr-2"></i> Simpan Profil</button>
@@ -1463,6 +1527,75 @@
                 else { overlay.classList.add('opacity-0'); setTimeout(() => overlay.classList.add('hidden'), 150); }
             }
 
+            const DEFAULT_MAINTENANCE_MSG = 'Aplikasi E-Rapor Tengah Semester sedang dalam pemeliharaan sistem untuk peningkatan layanan. Mohon maaf atas ketidaknyamanannya, silakan coba kembali beberapa saat lagi.';
+            let latestPublicSettings = {};
+
+            function isMaintenanceActive(settingsObj) {
+                const set = settingsObj || latestPublicSettings || (globalData && globalData.settings) || {};
+                return String(set['Mode Maintenance'] || '').trim().toLowerCase() === 'aktif';
+            }
+
+            function getMaintenanceMessage(settingsObj) {
+                const set = settingsObj || latestPublicSettings || (globalData && globalData.settings) || {};
+                const custom = String(set['Pesan Maintenance'] || '').trim();
+                return custom || DEFAULT_MAINTENANCE_MSG;
+            }
+
+            function updateMaintenanceBanners(settingsObj) {
+                const set = settingsObj || latestPublicSettings || (globalData && globalData.settings) || {};
+                const active = isMaintenanceActive(set);
+                const msg = getMaintenanceMessage(set);
+
+                const loginBanner = document.getElementById('loginMaintenanceBanner');
+                const loginText = document.getElementById('loginMaintenanceText');
+                if (loginText) loginText.innerText = msg;
+                if (loginBanner) loginBanner.classList.toggle('hidden', !active);
+
+                const adminBanner = document.getElementById('adminMaintenanceBanner');
+                if (adminBanner) {
+                    const showForAdmin = Boolean(active && currentUser && currentUser.role === 'Admin');
+                    adminBanner.classList.toggle('hidden', !showForAdmin);
+                }
+            }
+
+            function updateMaintenancePreviewUI() {
+                const sel = document.getElementById('setMaintenanceMode');
+                const badge = document.getElementById('badgeMaintenancePreview');
+                const hint = document.getElementById('maintenanceHintBox');
+                const active = Boolean(sel && sel.value === 'Aktif');
+                if (badge) {
+                    if (active) {
+                        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700 border border-amber-200 self-start sm:self-auto shrink-0';
+                        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span>Mode Maintenance Aktif';
+                    } else {
+                        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto shrink-0';
+                        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>Sistem Online';
+                    }
+                }
+                if (hint) hint.classList.toggle('hidden', !active);
+            }
+
+            function showMaintenanceAlert(customMsg, extraNote) {
+                const safeMsg = escapeHtmlAttr(String(customMsg || DEFAULT_MAINTENANCE_MSG)).replace(/\n/g, '<br>');
+                const extraHtml = extraNote
+                    ? `<p style="margin-top:10px;font-size:12px;color:#059669;font-weight:600;">${escapeHtmlAttr(extraNote)}</p>`
+                    : '';
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Aplikasi Sedang Maintenance',
+                    html: `<div style="text-align:center;line-height:1.6;">
+                        <p style="font-size:14px;margin-bottom:12px;">${safeMsg}</p>
+                        <div class="swal-maint-pill" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9999px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);font-size:12px;font-weight:700;color:#b45309;">
+                            <i class="fa-solid fa-user-shield"></i>
+                            <span>Akses sementara hanya dibuka untuk Administrator</span>
+                        </div>
+                        ${extraHtml}
+                    </div>`,
+                    confirmButtonText: 'Mengerti',
+                    confirmButtonColor: '#059669'
+                });
+            }
+
             function handleDbError(err) {
                 showLoading(false);
                 Swal.fire('Error', err && err.message ? err.message : String(err), 'error');
@@ -1897,6 +2030,32 @@
                     }
 
                     globalData.settings = settings;
+                    latestPublicSettings = settings;
+                    updateMaintenanceBanners(settings);
+
+                    // Jika Mode Maintenance diaktifkan saat Guru/Wali Kelas sudah login, amankan draft terakhir lalu arahkan keluar dengan rapi
+                    if (currentUser && currentUser.role !== 'Admin' && isMaintenanceActive(settings)) {
+                        if (dirtyNilaiMap.size > 0) {
+                            await flushDirtyNilai({ silent: true, periodKey: activePeriod });
+                        }
+                        closeMobileSidebar();
+                        dirtyNilaiMap.clear();
+                        syncedNilaiSignatures.clear();
+                        activeFormMapel = ""; activeFormKelas = "";
+                        currentUser = null;
+                        globalData = { settings: settings, users: [], siswa: [], mapel: [], nilai: [], kelas: [], penugasan: [], presensi: [] };
+                        rebuildDataIndexes();
+                        document.getElementById('appWrapper').classList.add('hidden');
+                        document.getElementById('loginPage').classList.remove('hidden');
+                        document.getElementById('loginForm').reset();
+                        resetLoginFields();
+                        hideAllViews();
+                        updateMaintenanceBanners(settings);
+                        showLoading(false);
+                        showMaintenanceAlert(getMaintenanceMessage(settings), 'Perubahan data terakhir Anda telah diamankan. Silakan masuk kembali setelah pemeliharaan selesai.');
+                        return false;
+                    }
+
                     globalData.users = data.users ? Object.values(data.users).filter(x => x !== null) : [];
                     globalData.siswa = data.siswa ? Object.values(data.siswa).filter(x => x !== null) : [];
                     globalData.mapel = data.mapel ? Object.values(data.mapel).filter(x => x !== null) : [];
@@ -1939,14 +2098,52 @@
                 if (ok) Swal.fire({icon: 'success', title: 'Tersinkron', timer: 1000, showConfirmButton: false});
             }
 
-            function handleLogin(e) {
+            async function handleLogin(e) {
                 e.preventDefault();
                 const u = document.getElementById('username').value, p = document.getElementById('password').value;
                 showLoading(true);
-                callAuthApi({ action: 'login', username: u, password: p }).then(res => {
-                    if (res.success) { res.username = u; loginSuccess(res); }
-                    else { showLoading(false); Swal.fire({icon: 'error', title: 'Gagal', text: res.message}); }
-                }).catch(handleDbError);
+                try {
+                    const res = await callAuthApi({ action: 'login', username: u, password: p });
+                    if (res.maintenance) {
+                        latestPublicSettings = Object.assign({}, latestPublicSettings, {
+                            'Mode Maintenance': 'Aktif',
+                            'Pesan Maintenance': res.message || getMaintenanceMessage(latestPublicSettings)
+                        });
+                        updateMaintenanceBanners(latestPublicSettings);
+                        showLoading(false);
+                        showMaintenanceAlert(res.message);
+                        return;
+                    }
+                    if (!res.success) {
+                        showLoading(false);
+                        Swal.fire({icon: 'error', title: 'Gagal', text: res.message});
+                        return;
+                    }
+                    // Lapisan proteksi tambahan jika server /api/auth masih versi lama: cek /settings sebelum membuka aplikasi untuk non-Admin
+                    if (res.role !== 'Admin') {
+                        try {
+                            const snapSet = await db.ref('settings').once('value', { logoSig: getLogoSignature(localStorage.getItem('app_logo') || '') });
+                            const freshSet = snapSet.val() || {};
+                            latestPublicSettings = freshSet;
+                            updateMaintenanceBanners(freshSet);
+                            if (isMaintenanceActive(freshSet)) {
+                                showLoading(false);
+                                showMaintenanceAlert(getMaintenanceMessage(freshSet));
+                                return;
+                            }
+                        } catch (setErr) {
+                            if (isMaintenanceActive(latestPublicSettings)) {
+                                showLoading(false);
+                                showMaintenanceAlert(getMaintenanceMessage(latestPublicSettings));
+                                return;
+                            }
+                        }
+                    }
+                    res.username = u;
+                    loginSuccess(res);
+                } catch (err) {
+                    handleDbError(err);
+                }
             }
 
             function loginSuccess(user) {
@@ -1971,9 +2168,12 @@
                         dirtyNilaiMap.clear();
                         syncedNilaiSignatures.clear();
                         activeFormMapel = ""; activeFormKelas = "";
+                        const preservedSettings = Object.assign({}, globalData.settings || latestPublicSettings || {});
+                        latestPublicSettings = preservedSettings;
                         currentUser = null; globalData = { settings: {}, users: [], siswa: [], mapel: [], nilai: [], kelas: [], penugasan: [], presensi: [] }; rebuildDataIndexes();
                         document.getElementById('appWrapper').classList.add('hidden'); document.getElementById('loginPage').classList.remove('hidden');
                         document.getElementById('loginForm').reset(); resetLoginFields(); hideAllViews();
+                        updateMaintenanceBanners(latestPublicSettings);
                     }
                 });
             }
@@ -2267,6 +2467,9 @@
                 if(document.getElementById('setJumlahPenilaian')) document.getElementById('setJumlahPenilaian').value = set['Jumlah Penilaian'] || '4';
                 if(document.getElementById('setTempatRapor')) document.getElementById('setTempatRapor').value = set['Tempat Rapor'] || '';
                 if(document.getElementById('setTanggalRapor')) document.getElementById('setTanggalRapor').value = set['Tanggal Rapor'] || '';
+                if(document.getElementById('setMaintenanceMode')) document.getElementById('setMaintenanceMode').value = isMaintenanceActive(set) ? 'Aktif' : 'Nonaktif';
+                if(document.getElementById('setMaintenanceMessage')) document.getElementById('setMaintenanceMessage').value = set['Pesan Maintenance'] || '';
+                updateMaintenancePreviewUI();
                 if(set['Logo Sekolah'] && set['Logo Sekolah'].length > 50) {
                     const preview = document.getElementById('logoPreview'); if(preview) { preview.src = set['Logo Sekolah']; preview.classList.remove('hidden'); }
                     const ph = document.getElementById('logoPlaceholder'); if(ph) ph.classList.add('hidden');
@@ -2301,7 +2504,9 @@
                     "Tempat Rapor": document.getElementById('setTempatRapor').value,
                     "Tanggal Rapor": document.getElementById('setTanggalRapor').value,
                     "Logo Sekolah": document.getElementById('setLogoBase64').value,
-                    "Periode_Legacy_Nilai": legacyOwner
+                    "Periode_Legacy_Nilai": legacyOwner,
+                    "Mode Maintenance": document.getElementById('setMaintenanceMode') ? document.getElementById('setMaintenanceMode').value : (prevSettings['Mode Maintenance'] || 'Nonaktif'),
+                    "Pesan Maintenance": document.getElementById('setMaintenanceMessage') ? document.getElementById('setMaintenanceMessage').value.trim() : (prevSettings['Pesan Maintenance'] || '')
                 };
 
                 showLoading(true);
@@ -2311,6 +2516,7 @@
                         await flushDirtyNilai({ silent: true, periodKey: prevPeriodKey });
                     }
                     globalData.settings = Object.assign({}, prevSettings, setObj);
+                    latestPublicSettings = globalData.settings;
                     try {
                         localStorage.setItem('app_logo', setObj['Logo Sekolah']);
                         localStorage.setItem('app_schoolName', setObj['Nama Sekolah']);
@@ -2318,6 +2524,7 @@
                     } catch (err) {}
 
                     await db.ref('settings').set(globalData.settings);
+                    updateMaintenanceBanners(globalData.settings);
 
                     if (periodChanged) {
                         dirtyNilaiMap.clear();
@@ -2341,7 +2548,20 @@
                         applyDataToUI();
                         applyLogoUI();
                         showLoading(false);
-                        Swal.fire({icon: 'success', title: 'Berhasil', timer: 1500, showConfirmButton: false});
+                        const mChanged = (String(prevSettings['Mode Maintenance'] || 'Nonaktif') !== setObj['Mode Maintenance']);
+                        if (mChanged) {
+                            Swal.fire({
+                                icon: setObj['Mode Maintenance'] === 'Aktif' ? 'warning' : 'success',
+                                title: setObj['Mode Maintenance'] === 'Aktif' ? 'Mode Maintenance Diaktifkan' : 'Sistem Kembali Normal',
+                                text: setObj['Mode Maintenance'] === 'Aktif'
+                                    ? 'Akses aplikasi kini dibatasi khusus untuk Admin. Akun Guru & Wali Kelas sementara tidak dapat login.'
+                                    : 'Seluruh pengguna (Admin, Guru, dan Wali Kelas) kini dapat mengakses aplikasi kembali.',
+                                timer: 2600,
+                                showConfirmButton: false
+                            });
+                        } else {
+                            Swal.fire({icon: 'success', title: 'Berhasil', timer: 1500, showConfirmButton: false});
+                        }
                     }
                 } catch (err) {
                     globalData.settings = prevSettings;
@@ -3775,6 +3995,8 @@
                     if (set['Logo Sekolah'] === '__CACHED__' && cachedLogo) {
                         set['Logo Sekolah'] = cachedLogo;
                     }
+                    latestPublicSettings = set;
+                    updateMaintenanceBanners(set);
                     if(set['Nama Sekolah']) { document.getElementById('loginSchoolName').innerText = set['Nama Sekolah']; localStorage.setItem('app_schoolName', set['Nama Sekolah']); }
                     if(set['Logo Sekolah']) {
                         try {
