@@ -533,7 +533,7 @@
             html.dark .theme-toggle-btn:hover { background-color: #334155 !important; }
 
             /* SweetAlert2 modern & responsif (Mode Terang & Mode Gelap) */
-            .swal2-container.swal2-backdrop-show {
+            body:not(.swal2-toast-shown) .swal2-container.swal2-backdrop-show {
                 backdrop-filter: blur(4px);
                 -webkit-backdrop-filter: blur(4px);
             }
@@ -717,6 +717,27 @@
             html.dark .swal-toast-modern {
                 border-color: rgba(16, 185, 129, 0.4) !important;
             }
+
+            /* Fitur Search Responsif & Refresh Tampilan */
+            .search-row-hidden { display: none !important; }
+            .header-search-input {
+                transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, width 0.2s ease;
+            }
+            .search-result-item {
+                transition: background-color 0.14s ease;
+            }
+            .search-result-item:hover { background-color: #f1f5f9; }
+            html.dark .search-result-item:hover { background-color: #203049 !important; }
+            html.dark #globalSearchResults,
+            html.dark #mobileSearchResults {
+                background-color: #162033 !important;
+                border-color: #334155 !important;
+                box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.65) !important;
+            }
+            html.dark #mobileSearchBar {
+                background-color: #0f172a !important;
+                border-color: #1e293b !important;
+            }
         }
         @media print {
             body * { visibility: hidden; }
@@ -851,25 +872,64 @@
             </aside>
 
             <main class="flex-1 flex flex-col app-viewport min-w-0 overflow-hidden bg-slate-50 relative">
-                <header class="app-header h-16 md:h-20 bg-white border-b border-slate-200/80 flex items-center justify-between px-4 sm:px-6 md:px-8 z-10 shrink-0 gap-2">
+                <header class="app-header h-16 md:h-20 bg-white border-b border-slate-200/80 flex items-center justify-between px-3.5 sm:px-6 md:px-7 z-20 shrink-0 gap-2">
                     <div class="flex items-center min-w-0">
-                        <button type="button" onclick="toggleMobileSidebar()" aria-label="Buka menu" class="lg:hidden text-slate-600 hover:text-slate-900 mr-3 p-2 -ml-2 rounded-xl hover:bg-slate-100 transition-colors shrink-0"><i class="fa-solid fa-bars text-xl"></i></button>
-                        <h2 class="text-base sm:text-xl md:text-[1.35rem] font-extrabold text-slate-800 tracking-tight truncate" id="pageTitle">Dashboard</h2>
+                        <button type="button" onclick="toggleMobileSidebar()" aria-label="Buka menu" class="lg:hidden text-slate-600 hover:text-slate-900 mr-2.5 p-2 -ml-1.5 rounded-xl hover:bg-slate-100 transition-colors shrink-0"><i class="fa-solid fa-bars text-xl"></i></button>
+                        <h2 class="text-sm sm:text-lg md:text-xl font-extrabold text-slate-800 tracking-tight truncate" id="pageTitle">Dashboard</h2>
                     </div>
-                    <div class="flex items-center space-x-2 sm:space-x-2.5 shrink-0">
-                        <button type="button" id="btnThemeToggleHeader" onclick="toggleThemeMode()" class="theme-toggle-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-2 md:px-3.5 md:py-2 rounded-full text-xs font-bold transition-all border border-slate-200 shadow-sm flex items-center gap-1.5" title="Ganti Mode Gelap / Terang" aria-label="Ganti Mode Gelap atau Terang">
+                    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                        <!-- Responsive Search Bar (Tablet & Desktop) -->
+                        <div id="globalSearchWrap" class="hidden md:flex items-center relative">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 pointer-events-none"></i>
+                            <input type="text" inputmode="search" enterkeyhint="search" id="globalSearchInput" oninput="onGlobalSearchInput(this.value, 'desktop')" onfocus="onGlobalSearchFocus()" autocomplete="off" placeholder="Cari siswa, NIS, mapel..." aria-label="Cari data aplikasi" class="header-search-input w-40 lg:w-44 xl:w-48 2xl:w-60 pl-9 pr-14 py-2 rounded-full text-xs font-medium bg-slate-100/90 border border-slate-200 text-slate-700 placeholder-slate-400 focus:bg-white">
+                            <span id="globalSearchBadge" class="hidden absolute right-8 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 pointer-events-none tabular-nums"></span>
+                            <button type="button" id="btnClearSearch" onclick="clearGlobalSearch()" class="hidden absolute right-2.5 w-5 h-5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition-colors" aria-label="Bersihkan pencarian" title="Bersihkan pencarian">
+                                <i class="fa-solid fa-xmark text-[11px]"></i>
+                            </button>
+                            <div id="globalSearchResults" class="hidden absolute left-0 top-full mt-2 w-[min(85vw,360px)] max-h-[65vh] overflow-y-auto touch-scroll rounded-2xl bg-white border border-slate-200 shadow-2xl z-50"></div>
+                        </div>
+
+                        <!-- Mobile Search Trigger Button (< md) -->
+                        <button type="button" id="btnMobileSearchToggle" onclick="toggleMobileSearch()" class="md:hidden bg-slate-100 text-slate-700 hover:bg-slate-200 px-2.5 py-2 rounded-full text-xs font-bold transition-all border border-slate-200 shadow-sm flex items-center justify-center" title="Cari Data" aria-label="Buka pencarian">
+                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                        </button>
+
+                        <!-- Refresh Data yang Ditampilkan (In-Place) -->
+                        <button type="button" id="btnRefreshView" onclick="refreshDataTampilan()" class="bg-blue-50 text-blue-700 hover:bg-blue-100 px-2.5 sm:px-3 py-2 rounded-full text-xs font-bold transition-all border border-blue-200 shadow-sm flex items-center gap-1.5" title="Refresh Data yang Ditampilkan" aria-label="Refresh Data yang Ditampilkan">
+                            <i id="iconRefreshView" class="fa-solid fa-arrows-rotate text-xs"></i>
+                            <span class="hidden xl:inline whitespace-nowrap">Refresh Tampilan</span>
+                        </button>
+
+                        <button type="button" id="btnThemeToggleHeader" onclick="toggleThemeMode()" class="theme-toggle-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-2.5 sm:px-3 py-2 rounded-full text-xs font-bold transition-all border border-slate-200 shadow-sm flex items-center gap-1.5" title="Ganti Mode Gelap / Terang" aria-label="Ganti Mode Gelap atau Terang">
                             <i class="fa-solid fa-moon theme-toggle-icon text-sm text-indigo-600"></i>
-                            <span class="hidden md:inline theme-toggle-label">Mode Gelap</span>
+                            <span class="hidden 2xl:inline theme-toggle-label whitespace-nowrap">Mode Gelap</span>
                         </button>
-                        <button onclick="refreshDataSeluruhnya()" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-3 py-2 md:px-4 md:py-2 rounded-full text-xs font-bold transition-all border border-emerald-200 shadow-sm flex items-center group" title="Refresh Data">
-                            <i class="fa-solid fa-rotate mr-0 md:mr-2 group-hover:rotate-180 transition-transform duration-500"></i> <span class="hidden md:inline">Refresh Data</span>
+                        <button onclick="refreshDataSeluruhnya()" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-2.5 sm:px-3 py-2 rounded-full text-xs font-bold transition-all border border-emerald-200 shadow-sm flex items-center gap-1.5 group" title="Refresh Seluruh Data" aria-label="Refresh Data">
+                            <i class="fa-solid fa-rotate text-xs group-hover:rotate-180 transition-transform duration-500"></i>
+                            <span class="hidden xl:inline whitespace-nowrap">Refresh Data</span>
                         </button>
-                        <div class="items-center space-x-2 hidden sm:flex bg-slate-50 px-3.5 py-2 rounded-full border border-slate-200/80">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.75)]"></span>
-                            <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider" id="headerSchoolInfo">Tahun Ajaran Aktif</span>
+                        <div class="items-center space-x-1.5 hidden lg:flex bg-slate-50 px-2.5 py-2 rounded-full border border-slate-200/80">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.75)] shrink-0"></span>
+                            <span class="text-[10.5px] font-bold text-slate-600 uppercase tracking-wider whitespace-nowrap" id="headerSchoolInfo">Tahun Ajaran Aktif</span>
                         </div>
                     </div>
                 </header>
+
+                <!-- Expandable Responsive Search Bar untuk HP / Mobile (< md) -->
+                <div id="mobileSearchBar" class="hidden md:hidden bg-white border-b border-slate-200 px-3.5 py-2.5 shrink-0 relative z-20">
+                    <div class="flex items-center gap-2">
+                        <div class="relative flex-1 min-w-0">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input type="text" inputmode="search" enterkeyhint="search" id="mobileSearchInput" oninput="onGlobalSearchInput(this.value, 'mobile')" onfocus="onGlobalSearchFocus()" autocomplete="off" placeholder="Cari siswa, NIS, kelas, mapel..." aria-label="Cari data aplikasi" class="w-full pl-9 pr-14 py-2 rounded-xl text-sm font-medium bg-slate-100 border border-slate-200 text-slate-700 placeholder-slate-400">
+                            <span id="mobileSearchBadge" class="hidden absolute right-8 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 pointer-events-none tabular-nums"></span>
+                            <button type="button" id="btnClearMobileSearch" onclick="clearGlobalSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full text-slate-400 hover:text-slate-700 flex items-center justify-center" aria-label="Bersihkan pencarian">
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                        </div>
+                        <button type="button" onclick="toggleMobileSearch(false)" class="px-2.5 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 shrink-0">Tutup</button>
+                    </div>
+                    <div id="mobileSearchResults" class="hidden mt-2 max-h-[55vh] overflow-y-auto touch-scroll rounded-2xl bg-white border border-slate-200 shadow-xl"></div>
+                </div>
 
                 <div id="adminMaintenanceBanner" class="hidden bg-amber-50 border-b border-amber-200 px-4 sm:px-6 md:px-8 py-2.5 shrink-0">
                     <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
@@ -2155,117 +2215,584 @@
                 }
             });
 
-            async function fetchDataAndInit() {
-                showLoading(true);
+            async function hydrateAppData(rawData, apiVer, opts = {}) {
+                const data = rawData && typeof rawData === 'object' ? rawData : {};
                 const cachedLogo = localStorage.getItem('app_logo') || '';
+                const settings = Object.assign({}, data.settings || {});
+                if (settings['Logo Sekolah'] === '__CACHED__' && cachedLogo) {
+                    settings['Logo Sekolah'] = cachedLogo;
+                } else if (settings['Logo Sekolah'] && settings['Logo Sekolah'].length > 50) {
+                    try {
+                        localStorage.setItem('app_logo', settings['Logo Sekolah']);
+                        localStorage.setItem('app_showLogo', settings['Tampilkan Logo'] || 'Ya');
+                    } catch (e) {}
+                }
+                const activePeriod = getActivePeriodKey(settings);
+                const legacyActive = isLegacyPeriodActive(settings, activePeriod);
+                const getNilaiId = r => (r[1] != null && r[3] != null) ? `${r[1]}_${r[3]}` : String(r[0] || '');
+                const getPresensiId = r => r[0] != null ? String(r[0]) : '';
+
+                let resolvedNilai = [];
+                let resolvedPresensi = [];
+
+                if (Number(apiVer || 0) >= 3 || Boolean(data._activePeriod)) {
+                    resolvedNilai = normalizeKeyedRowsClient(data.nilai, getNilaiId);
+                    resolvedPresensi = normalizeKeyedRowsClient(data.presensi, getPresensiId);
+                } else {
+                    let periodNilaiRaw = (data.nilai_periode && typeof data.nilai_periode === 'object') ? data.nilai_periode[activePeriod] : undefined;
+                    let periodPresensiRaw = (data.presensi_periode && typeof data.presensi_periode === 'object') ? data.presensi_periode[activePeriod] : undefined;
+                    if (periodNilaiRaw === undefined) {
+                        const tasks = [db.ref(getActiveNilaiPath(activePeriod)).once('value').then(s => s.val()).catch(() => null)];
+                        if (!currentUser || currentUser.role !== 'Guru') {
+                            tasks.push(db.ref(getActivePresensiPath(activePeriod)).once('value').then(s => s.val()).catch(() => null));
+                        } else {
+                            tasks.push(Promise.resolve(null));
+                        }
+                        const [fetchedNilai, fetchedPresensi] = await Promise.all(tasks);
+                        periodNilaiRaw = fetchedNilai;
+                        periodPresensiRaw = fetchedPresensi;
+                    }
+                    resolvedNilai = resolvePeriodRowsClient(data.nilai, periodNilaiRaw, legacyActive, getNilaiId);
+                    resolvedPresensi = resolvePeriodRowsClient(data.presensi, periodPresensiRaw, legacyActive, getPresensiId);
+                }
+
+                globalData.settings = settings;
+                latestPublicSettings = settings;
+                updateMaintenanceBanners(settings);
+
+                // Jika Mode Maintenance diaktifkan saat Guru/Wali Kelas sudah login, amankan draft terakhir lalu arahkan keluar dengan rapi
+                if (currentUser && currentUser.role !== 'Admin' && isMaintenanceActive(settings)) {
+                    if (dirtyNilaiMap.size > 0) {
+                        await flushDirtyNilai({ silent: true, periodKey: activePeriod });
+                    }
+                    closeMobileSidebar();
+                    clearGlobalSearch(true);
+                    toggleMobileSearch(false);
+                    dirtyNilaiMap.clear();
+                    syncedNilaiSignatures.clear();
+                    activeFormMapel = ""; activeFormKelas = "";
+                    currentUser = null;
+                    globalData = { settings: settings, users: [], siswa: [], mapel: [], nilai: [], kelas: [], penugasan: [], presensi: [] };
+                    rebuildDataIndexes();
+                    document.getElementById('appWrapper').classList.add('hidden');
+                    document.getElementById('loginPage').classList.remove('hidden');
+                    document.getElementById('loginForm').reset();
+                    resetLoginFields();
+                    hideAllViews();
+                    updateMaintenanceBanners(settings);
+                    showLoading(false);
+                    showMaintenanceAlert(getMaintenanceMessage(settings), 'Perubahan data terakhir Anda telah diamankan. Silakan masuk kembali setelah pemeliharaan selesai.');
+                    return false;
+                }
+
+                globalData.users = data.users ? Object.values(data.users).filter(x => x !== null) : [];
+                globalData.siswa = data.siswa ? Object.values(data.siswa).filter(x => x !== null) : [];
+                globalData.mapel = data.mapel ? Object.values(data.mapel).filter(x => x !== null) : [];
+                globalData.nilai = resolvedNilai;
+                syncedNilaiSignatures = new Map();
+                globalData.nilai.forEach(r => { if (Array.isArray(r) && r[0]) syncedNilaiSignatures.set(String(r[0]), JSON.stringify(r)); });
+                globalData.kelas = data.kelas ? Object.values(data.kelas).filter(x => x !== null) : [];
+                globalData.penugasan = data.penugasan ? Object.values(data.penugasan).filter(x => x !== null) : [];
+                globalData.presensi = resolvedPresensi;
+                globalData._counts = data._counts || null;
+
+                applyDataToUI();
+
+                // Pulihkan & sinkronkan otomatis draft nilai lokal khusus untuk periode aktif saat ini
+                const recoveredCount = recoverPendingLocalDrafts();
+                if (recoveredCount > 0) {
+                    setAutosaveStatus('saving', `Menyinkronkan ${recoveredCount} nilai tertunda...`);
+                    flushDirtyNilai({ silent: true, periodKey: activePeriod });
+                }
+
+                if (!opts.preserveView) {
+                    let currentActiveView = 'dashboard';
+                    const activeMenu = document.querySelector('.sidebar-menu-item.bg-slate-800');
+                    if (activeMenu) currentActiveView = activeMenu.id.replace('menu-', '');
+                    switchView(currentActiveView);
+                }
+                applyLogoUI();
+                if (!opts.silentLoading) showLoading(false);
+                return true;
+            }
+
+            async function fetchDataAndInit(opts = {}) {
+                if (!opts.silentLoading) showLoading(true);
+                const cachedLogo = localStorage.getItem('app_logo') || '';
+                const hintSet = (globalData && globalData.settings && Object.keys(globalData.settings).length > 0) ? globalData.settings : latestPublicSettings;
+                const periodHint = (hintSet && (hintSet['Tahun Ajaran'] || hintSet['Semester'])) ? getActivePeriodKey(hintSet) : '';
+                const legacyHint = periodHint ? (isLegacyPeriodActive(hintSet, periodHint) ? '1' : '0') : '';
                 const queryOpts = {
                     role: currentUser ? currentUser.role : '',
                     username: currentUser ? currentUser.username : '',
-                    logoSig: getLogoSignature(cachedLogo)
+                    logoSig: getLogoSignature(cachedLogo),
+                    periodHint: periodHint,
+                    legacyHint: legacyHint
                 };
                 try {
                     const snapshot = await db.ref('/').once('value', queryOpts);
-                    const data = snapshot.val() || {};
-                    const settings = Object.assign({}, data.settings || {});
-                    if (settings['Logo Sekolah'] === '__CACHED__' && cachedLogo) {
-                        settings['Logo Sekolah'] = cachedLogo;
-                    } else if (settings['Logo Sekolah'] && settings['Logo Sekolah'].length > 50) {
-                        try {
-                            localStorage.setItem('app_logo', settings['Logo Sekolah']);
-                            localStorage.setItem('app_showLogo', settings['Tampilkan Logo'] || 'Ya');
-                        } catch (e) {}
-                    }
-                    const activePeriod = getActivePeriodKey(settings);
-                    const legacyActive = isLegacyPeriodActive(settings, activePeriod);
-                    const getNilaiId = r => (r[1] != null && r[3] != null) ? `${r[1]}_${r[3]}` : String(r[0] || '');
-                    const getPresensiId = r => r[0] != null ? String(r[0]) : '';
-
-                    let resolvedNilai = [];
-                    let resolvedPresensi = [];
-
-                    if (snapshot.apiVersion >= 3 || Boolean(data._activePeriod)) {
-                        // Server api/fb.js v3 sudah memisahkan nilai & presensi sesuai periode TA + Semester aktif
-                        resolvedNilai = normalizeKeyedRowsClient(data.nilai, getNilaiId);
-                        resolvedPresensi = normalizeKeyedRowsClient(data.presensi, getPresensiId);
-                    } else {
-                        // Fallback kompatibel 100% jika api/fb.js di server masih versi lama (v1/v2)
-                        let periodNilaiRaw = (data.nilai_periode && typeof data.nilai_periode === 'object') ? data.nilai_periode[activePeriod] : undefined;
-                        let periodPresensiRaw = (data.presensi_periode && typeof data.presensi_periode === 'object') ? data.presensi_periode[activePeriod] : undefined;
-                        if (periodNilaiRaw === undefined) {
-                            const tasks = [db.ref(getActiveNilaiPath(activePeriod)).once('value').then(s => s.val()).catch(() => null)];
-                            if (!currentUser || currentUser.role !== 'Guru') {
-                                tasks.push(db.ref(getActivePresensiPath(activePeriod)).once('value').then(s => s.val()).catch(() => null));
-                            } else {
-                                tasks.push(Promise.resolve(null));
-                            }
-                            const [fetchedNilai, fetchedPresensi] = await Promise.all(tasks);
-                            periodNilaiRaw = fetchedNilai;
-                            periodPresensiRaw = fetchedPresensi;
-                        }
-                        resolvedNilai = resolvePeriodRowsClient(data.nilai, periodNilaiRaw, legacyActive, getNilaiId);
-                        resolvedPresensi = resolvePeriodRowsClient(data.presensi, periodPresensiRaw, legacyActive, getPresensiId);
-                    }
-
-                    globalData.settings = settings;
-                    latestPublicSettings = settings;
-                    updateMaintenanceBanners(settings);
-
-                    // Jika Mode Maintenance diaktifkan saat Guru/Wali Kelas sudah login, amankan draft terakhir lalu arahkan keluar dengan rapi
-                    if (currentUser && currentUser.role !== 'Admin' && isMaintenanceActive(settings)) {
-                        if (dirtyNilaiMap.size > 0) {
-                            await flushDirtyNilai({ silent: true, periodKey: activePeriod });
-                        }
-                        closeMobileSidebar();
-                        dirtyNilaiMap.clear();
-                        syncedNilaiSignatures.clear();
-                        activeFormMapel = ""; activeFormKelas = "";
-                        currentUser = null;
-                        globalData = { settings: settings, users: [], siswa: [], mapel: [], nilai: [], kelas: [], penugasan: [], presensi: [] };
-                        rebuildDataIndexes();
-                        document.getElementById('appWrapper').classList.add('hidden');
-                        document.getElementById('loginPage').classList.remove('hidden');
-                        document.getElementById('loginForm').reset();
-                        resetLoginFields();
-                        hideAllViews();
-                        updateMaintenanceBanners(settings);
-                        showLoading(false);
-                        showMaintenanceAlert(getMaintenanceMessage(settings), 'Perubahan data terakhir Anda telah diamankan. Silakan masuk kembali setelah pemeliharaan selesai.');
-                        return false;
-                    }
-
-                    globalData.users = data.users ? Object.values(data.users).filter(x => x !== null) : [];
-                    globalData.siswa = data.siswa ? Object.values(data.siswa).filter(x => x !== null) : [];
-                    globalData.mapel = data.mapel ? Object.values(data.mapel).filter(x => x !== null) : [];
-                    globalData.nilai = resolvedNilai;
-                    syncedNilaiSignatures = new Map();
-                    globalData.nilai.forEach(r => { if (Array.isArray(r) && r[0]) syncedNilaiSignatures.set(String(r[0]), JSON.stringify(r)); });
-                    globalData.kelas = data.kelas ? Object.values(data.kelas).filter(x => x !== null) : [];
-                    globalData.penugasan = data.penugasan ? Object.values(data.penugasan).filter(x => x !== null) : [];
-                    globalData.presensi = resolvedPresensi;
-                    globalData._counts = data._counts || null;
-
-                    applyDataToUI();
-
-                    // Pulihkan & sinkronkan otomatis draft nilai lokal khusus untuk periode aktif saat ini
-                    const recoveredCount = recoverPendingLocalDrafts();
-                    if (recoveredCount > 0) {
-                        setAutosaveStatus('saving', `Menyinkronkan ${recoveredCount} nilai tertunda...`);
-                        flushDirtyNilai({ silent: true, periodKey: activePeriod });
-                    }
-
-                    let currentActiveView = 'dashboard';
-                    const activeMenu = document.querySelector('.sidebar-menu-item.bg-slate-800');
-                    if(activeMenu) currentActiveView = activeMenu.id.replace('menu-', '');
-                    
-                    switchView(currentActiveView);
-                    applyLogoUI();
-                    showLoading(false);
-                    return true;
+                    return await hydrateAppData(snapshot.val() || {}, snapshot.apiVersion, opts);
                 } catch (err) {
-                    handleDbError(err);
+                    if (!opts.silentLoading) handleDbError(err);
+                    else {
+                        showLoading(false);
+                        Swal.fire({ toast: true, position: window.innerWidth < 640 ? 'bottom' : 'bottom-end', icon: 'error', title: 'Gagal menyegarkan tampilan', text: err && err.message ? err.message : String(err), showConfirmButton: false, timer: 2500 });
+                    }
                     return false;
                 }
             }
+
+            function getCurrentActiveViewId() {
+                const activeMenu = document.querySelector('.sidebar-menu-item.bg-slate-800');
+                return activeMenu ? activeMenu.id.replace('menu-', '') : 'dashboard';
+            }
+
+            let isRefreshingView = false;
+            async function refreshDataTampilan() {
+                if (!currentUser || isRefreshingView) return;
+                isRefreshingView = true;
+                const btn = document.getElementById('btnRefreshView');
+                const icon = document.getElementById('iconRefreshView');
+                if (btn) btn.disabled = true;
+                if (icon) icon.classList.add('fa-spin');
+
+                const activeView = getCurrentActiveViewId();
+                const savedState = {
+                    mapelGuru: document.getElementById('inputMapelGuru') ? document.getElementById('inputMapelGuru').value : '',
+                    kelasGuru: document.getElementById('filterKelasGuru') ? document.getElementById('filterKelasGuru').value : '',
+                    inputNilaiOpen: Boolean(document.getElementById('areaInputNilai') && !document.getElementById('areaInputNilai').classList.contains('hidden')),
+                    kelasPresensi: document.getElementById('filterKelasPresensi') ? document.getElementById('filterKelasPresensi').value : '',
+                    presensiOpen: Boolean(document.getElementById('areaInputPresensi') && !document.getElementById('areaInputPresensi').classList.contains('hidden')),
+                    kelasLeger: document.getElementById('filterKelasLeger') ? document.getElementById('filterKelasLeger').value : '',
+                    legerOpen: Boolean(document.getElementById('areaLeger') && !document.getElementById('areaLeger').classList.contains('hidden')),
+                    kelasRapor: document.getElementById('filterKelasRapor') ? document.getElementById('filterKelasRapor').value : '',
+                    raporOpen: Boolean(document.getElementById('areaListRapor') && !document.getElementById('areaListRapor').classList.contains('hidden')),
+                    siswaTab: (document.getElementById('tab-siswa') && !document.getElementById('tab-siswa').classList.contains('hidden')) ? 'tab-siswa' : 'tab-kelas',
+                    filterKelolaSiswa: document.getElementById('filterKelolaSiswa') ? document.getElementById('filterKelolaSiswa').value : '',
+                    penugasanTab: (document.getElementById('tab-penugasan-wali') && !document.getElementById('tab-penugasan-wali').classList.contains('hidden')) ? 'tab-penugasan-wali' : 'tab-penugasan-guru'
+                };
+
+                try {
+                    if (dirtyNilaiMap.size > 0) {
+                        await flushDirtyNilai({ silent: true });
+                    }
+                    const ok = await fetchDataAndInit({ silentLoading: true, preserveView: true });
+                    if (!ok) return;
+
+                    if (activeView === 'input-nilai') {
+                        initViewInputNilai();
+                        const mapelEl = document.getElementById('inputMapelGuru');
+                        const kelasEl = document.getElementById('filterKelasGuru');
+                        if (mapelEl && savedState.mapelGuru) {
+                            mapelEl.value = savedState.mapelGuru;
+                            renderDropdownKelasGuru(savedState.mapelGuru);
+                        }
+                        if (kelasEl && savedState.kelasGuru) {
+                            kelasEl.value = savedState.kelasGuru;
+                        }
+                        if (savedState.inputNilaiOpen && mapelEl && mapelEl.value && kelasEl && kelasEl.value) {
+                            renderFormInputNilai();
+                        }
+                    } else if (activeView === 'presensi') {
+                        initViewPresensi();
+                        const kp = document.getElementById('filterKelasPresensi');
+                        if (kp && savedState.kelasPresensi) kp.value = savedState.kelasPresensi;
+                        if (savedState.presensiOpen && kp && kp.value) renderFormPresensi();
+                    } else if (activeView === 'leger') {
+                        const kl = document.getElementById('filterKelasLeger');
+                        if (kl && savedState.kelasLeger) kl.value = savedState.kelasLeger;
+                        if (savedState.legerOpen && kl && kl.value) tampilkanLeger();
+                    } else if (activeView === 'cetak-rapor') {
+                        const kr = document.getElementById('filterKelasRapor');
+                        if (kr && savedState.kelasRapor) kr.value = savedState.kelasRapor;
+                        if (savedState.raporOpen && kr && kr.value) loadSiswaUntukRapor();
+                    } else if (activeView === 'status-penilaian') {
+                        initViewStatusPenilaian();
+                    } else if (activeView === 'penugasan') {
+                        initViewPenugasan();
+                        switchTabPenugasan(savedState.penugasanTab);
+                    } else if (activeView === 'pengaturan') {
+                        initViewPengaturan();
+                    } else if (activeView === 'kelola-user') {
+                        initViewKelolaUser();
+                    } else if (activeView === 'kelola-siswa') {
+                        renderTabelKelas();
+                        const fks = document.getElementById('filterKelolaSiswa');
+                        if (fks && savedState.filterKelolaSiswa) fks.value = savedState.filterKelolaSiswa;
+                        renderTabelSiswa();
+                        switchTabSiswa(savedState.siswaTab);
+                    } else if (activeView === 'kelola-mapel') {
+                        initViewKelolaMapel();
+                    }
+
+                    if (currentSearchQuery) {
+                        const mInfo = applyActiveViewSearchFilter(currentSearchQuery);
+                        updateSearchChromeUI(currentSearchQuery, mInfo);
+                    }
+
+                    Swal.fire({
+                        toast: true,
+                        position: window.innerWidth < 640 ? 'bottom' : 'bottom-end',
+                        icon: 'success',
+                        title: 'Data Tampilan Diperbarui',
+                        text: `Tersinkron pukul ${formatJamSekarang()}`,
+                        showConfirmButton: false,
+                        timer: 1800,
+                        timerProgressBar: true,
+                        customClass: { popup: 'swal-toast-modern' }
+                    });
+                } finally {
+                    isRefreshingView = false;
+                    if (btn) btn.disabled = false;
+                    if (icon) icon.classList.remove('fa-spin');
+                }
+            }
+
+            // =========================================================
+            // FITUR SEARCH RESPONSIF (FILTER TABEL AKTIF + LOMPAT CEPAT)
+            // =========================================================
+            let currentSearchQuery = '';
+            let searchDebounceTimer = null;
+
+            function getAccessibleSearchMenus() {
+                const role = currentUser ? currentUser.role : '';
+                const all = [
+                    { id: 'dashboard', icon: 'fa-chart-pie', label: 'Dashboard', kw: 'dashboard beranda ringkasan statistik', roles: ['Admin', 'Guru', 'Wali Kelas'] },
+                    { id: 'input-nilai', icon: 'fa-pen-to-square', label: 'Input Nilai PTS', kw: 'input nilai pts sikap upload download excel', roles: ['Guru'] },
+                    { id: 'presensi', icon: 'fa-user-clock', label: 'Presensi Kelas', kw: 'presensi kehadiran sakit izin alpha terlambat', roles: ['Admin', 'Wali Kelas'] },
+                    { id: 'leger', icon: 'fa-table-list', label: 'Leger Kelas', kw: 'leger rekap nilai rata kelas excel', roles: ['Admin', 'Wali Kelas'] },
+                    { id: 'cetak-rapor', icon: 'fa-print', label: 'Cetak Rapor PTS', kw: 'cetak rapor pdf print siswa', roles: ['Admin', 'Wali Kelas'] },
+                    { id: 'status-penilaian', icon: 'fa-chart-line', label: 'Status Penilaian', kw: 'status penilaian guru proges input download', roles: ['Admin'] },
+                    { id: 'penugasan', icon: 'fa-chalkboard-user', label: 'Pembagian Tugas', kw: 'penugasan guru mapel wali kelas ajar', roles: ['Admin'] },
+                    { id: 'pengaturan', icon: 'fa-school', label: 'Profil Sekolah & Pengaturan', kw: 'pengaturan profil sekolah logo semester tahun ajaran maintenance', roles: ['Admin'] },
+                    { id: 'kelola-user', icon: 'fa-users-gear', label: 'Kelola Pengguna', kw: 'user pengguna akun admin guru wali', roles: ['Admin'] },
+                    { id: 'kelola-siswa', icon: 'fa-user-graduate', label: 'Data Siswa & Kelas', kw: 'siswa kelas nis tambah edit upload', roles: ['Admin'] },
+                    { id: 'kelola-mapel', icon: 'fa-book', label: 'Mata Pelajaran', kw: 'mapel mata pelajaran kurikulum', roles: ['Admin'] },
+                    { id: 'ganti-password', icon: 'fa-key', label: 'Ganti Password', kw: 'password kata sandi keamanan akun', roles: ['Admin', 'Guru', 'Wali Kelas'] }
+                ];
+                return all.filter(m => m.roles.includes(role));
+            }
+
+            function hideGlobalSearchDropdowns() {
+                const d = document.getElementById('globalSearchResults');
+                const m = document.getElementById('mobileSearchResults');
+                if (d) d.classList.add('hidden');
+                if (m) m.classList.add('hidden');
+            }
+
+            function toggleMobileSearch(forceState) {
+                const bar = document.getElementById('mobileSearchBar');
+                if (!bar) return;
+                const willOpen = typeof forceState === 'boolean' ? forceState : bar.classList.contains('hidden');
+                bar.classList.toggle('hidden', !willOpen);
+                if (willOpen) {
+                    const inp = document.getElementById('mobileSearchInput');
+                    if (inp) {
+                        inp.value = currentSearchQuery;
+                        setTimeout(() => inp.focus(), 40);
+                        if (currentSearchQuery) renderGlobalSearchDropdown(currentSearchQuery);
+                    }
+                } else {
+                    hideGlobalSearchDropdowns();
+                }
+            }
+
+            function clearGlobalSearch(silent) {
+                currentSearchQuery = '';
+                const dInp = document.getElementById('globalSearchInput');
+                const mInp = document.getElementById('mobileSearchInput');
+                if (dInp) dInp.value = '';
+                if (mInp) mInp.value = '';
+                updateSearchChromeUI('', null);
+                hideGlobalSearchDropdowns();
+                if (!silent) applyActiveViewSearchFilter('');
+            }
+
+            function updateSearchChromeUI(q, matchInfo) {
+                const hasQ = Boolean(q && q.trim());
+                const btnD = document.getElementById('btnClearSearch');
+                const btnM = document.getElementById('btnClearMobileSearch');
+                const badgeD = document.getElementById('globalSearchBadge');
+                const badgeM = document.getElementById('mobileSearchBadge');
+                if (btnD) btnD.classList.toggle('hidden', !hasQ);
+                if (btnM) btnM.classList.toggle('hidden', !hasQ);
+                [badgeD, badgeM].forEach(b => {
+                    if (!b) return;
+                    if (hasQ && matchInfo && matchInfo.total > 0) {
+                        b.innerText = `${matchInfo.matched}/${matchInfo.total}`;
+                        b.classList.remove('hidden');
+                    } else {
+                        b.classList.add('hidden');
+                    }
+                });
+            }
+
+            function onGlobalSearchFocus() {
+                if (currentSearchQuery && currentSearchQuery.trim()) {
+                    renderGlobalSearchDropdown(currentSearchQuery);
+                }
+            }
+
+            function onGlobalSearchInput(val, source) {
+                currentSearchQuery = String(val || '');
+                const dInp = document.getElementById('globalSearchInput');
+                const mInp = document.getElementById('mobileSearchInput');
+                if (source !== 'desktop' && dInp) dInp.value = currentSearchQuery;
+                if (source !== 'mobile' && mInp) mInp.value = currentSearchQuery;
+
+                if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+                searchDebounceTimer = setTimeout(() => {
+                    searchDebounceTimer = null;
+                    const matchInfo = applyActiveViewSearchFilter(currentSearchQuery);
+                    updateSearchChromeUI(currentSearchQuery, matchInfo);
+                    if (currentSearchQuery.trim()) {
+                        renderGlobalSearchDropdown(currentSearchQuery);
+                    } else {
+                        hideGlobalSearchDropdowns();
+                    }
+                }, 70);
+            }
+
+            function applyActiveViewSearchFilter(rawQuery) {
+                const q = String(rawQuery || '').trim().toLowerCase();
+                const viewId = getCurrentActiveViewId();
+                let tbodyId = null;
+
+                if (viewId === 'input-nilai' && !document.getElementById('areaInputNilai').classList.contains('hidden')) tbodyId = 'tbodyInputNilai';
+                else if (viewId === 'presensi' && !document.getElementById('areaInputPresensi').classList.contains('hidden')) tbodyId = 'tbodyInputPresensi';
+                else if (viewId === 'leger' && !document.getElementById('areaLeger').classList.contains('hidden')) tbodyId = 'tbodyLeger';
+                else if (viewId === 'cetak-rapor' && !document.getElementById('areaListRapor').classList.contains('hidden')) tbodyId = 'tbodyListRapor';
+                else if (viewId === 'status-penilaian') tbodyId = 'tbodyStatusPenilaian';
+                else if (viewId === 'penugasan') tbodyId = (document.getElementById('tab-penugasan-wali') && !document.getElementById('tab-penugasan-wali').classList.contains('hidden')) ? 'tbodyPenugasanWali' : 'tbodyPenugasanGuru';
+                else if (viewId === 'kelola-user') tbodyId = 'tbodyListUser';
+                else if (viewId === 'kelola-siswa') tbodyId = (document.getElementById('tab-siswa') && !document.getElementById('tab-siswa').classList.contains('hidden')) ? 'tbodyListSiswa' : 'tbodyListKelas';
+                else if (viewId === 'kelola-mapel') tbodyId = 'tbodyListMapel';
+
+                ['tbodyInputNilai', 'tbodyInputPresensi', 'tbodyLeger', 'tbodyListRapor', 'tbodyStatusPenilaian', 'tbodyPenugasanGuru', 'tbodyPenugasanWali', 'tbodyListUser', 'tbodyListKelas', 'tbodyListSiswa', 'tbodyListMapel'].forEach(id => {
+                    const tb = document.getElementById(id);
+                    if (!tb) return;
+                    tb.querySelectorAll('tr.search-row-hidden').forEach(tr => tr.classList.remove('search-row-hidden'));
+                });
+
+                if (!tbodyId || !q) return { matched: 0, total: 0 };
+                const tbody = document.getElementById(tbodyId);
+                if (!tbody) return { matched: 0, total: 0 };
+
+                const rows = Array.from(tbody.querySelectorAll('tr'));
+                let matched = 0, total = 0;
+
+                if (tbodyId === 'tbodyStatusPenilaian') {
+                    let currentGroupRow = null;
+                    let groupHasMatch = false;
+                    const finalizeGroup = () => {
+                        if (currentGroupRow) currentGroupRow.classList.toggle('search-row-hidden', !groupHasMatch);
+                    };
+                    rows.forEach(tr => {
+                        const isGroupHeader = tr.children.length === 1 && tr.children[0].hasAttribute('colspan');
+                        if (isGroupHeader) {
+                            finalizeGroup();
+                            currentGroupRow = tr;
+                            groupHasMatch = false;
+                        } else {
+                            total++;
+                            const text = (tr.innerText || '').toLowerCase();
+                            const hit = text.includes(q);
+                            tr.classList.toggle('search-row-hidden', !hit);
+                            if (hit) { matched++; groupHasMatch = true; }
+                        }
+                    });
+                    finalizeGroup();
+                } else {
+                    rows.forEach(tr => {
+                        if (tr.children.length === 1 && tr.children[0].hasAttribute('colspan')) return;
+                        total++;
+                        const text = (tr.innerText || '').toLowerCase();
+                        const hit = text.includes(q);
+                        tr.classList.toggle('search-row-hidden', !hit);
+                        if (hit) matched++;
+                    });
+                }
+
+                return { matched, total };
+            }
+
+            function renderGlobalSearchDropdown(rawQuery) {
+                const q = String(rawQuery || '').trim().toLowerCase();
+                const desktopBox = document.getElementById('globalSearchResults');
+                const mobileBox = document.getElementById('mobileSearchResults');
+                if (!q || !currentUser) { hideGlobalSearchDropdowns(); return; }
+
+                const menus = getAccessibleSearchMenus().filter(m => m.label.toLowerCase().includes(q) || m.kw.includes(q)).slice(0, 4);
+                const siswaList = (globalData.siswa || []).filter(s => {
+                    const nis = String(s[0] || '').toLowerCase();
+                    const nama = String(s[1] || '').toLowerCase();
+                    const kelas = String(s[2] || '').toLowerCase();
+                    return nis.includes(q) || nama.includes(q) || kelas.includes(q);
+                }).slice(0, 6);
+
+                let kelasPool = globalData.kelas || [];
+                if (currentUser.role === 'Guru') {
+                    kelasPool = [...new Set((globalData.penugasan || []).filter(p => p[0] === currentUser.username && p[1] !== 'WALI_KELAS').map(p => p[2]))];
+                } else if (currentUser.role === 'Wali Kelas') {
+                    kelasPool = [...new Set((globalData.penugasan || []).filter(p => p[0] === currentUser.username && p[1] === 'WALI_KELAS').map(p => p[2]))];
+                }
+                const kelasMatches = kelasPool.filter(k => String(k || '').toLowerCase().includes(q)).slice(0, 4);
+
+                let mapelPool = (globalData.mapel || []).map(m => m[1]);
+                if (currentUser.role === 'Guru') {
+                    mapelPool = [...new Set((globalData.penugasan || []).filter(p => p[0] === currentUser.username && p[1] !== 'WALI_KELAS').map(p => p[1]))];
+                }
+                const mapelMatches = mapelPool.filter(m => String(m || '').toLowerCase().includes(q)).slice(0, 4);
+
+                const parts = [];
+                if (siswaList.length > 0) {
+                    parts.push(`<div class="px-3.5 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Siswa (${siswaList.length})</div>`);
+                    siswaList.forEach(s => {
+                        parts.push(`<button type="button" onclick="jumpFromSearchResult('siswa', '${escapeHtmlAttr(s[0])}', '${escapeHtmlAttr(s[2])}')" class="search-result-item w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-user-graduate"></i></span>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-bold text-slate-800 truncate">${escapeHtmlAttr(s[1])}</div>
+                                    <div class="text-[11px] text-slate-500">NIS: ${escapeHtmlAttr(s[0])}</div>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 shrink-0">${escapeHtmlAttr(s[2])}</span>
+                        </button>`);
+                    });
+                }
+                if (kelasMatches.length > 0) {
+                    parts.push(`<div class="px-3.5 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Kelas</div>`);
+                    kelasMatches.forEach(k => {
+                        parts.push(`<button type="button" onclick="jumpFromSearchResult('kelas', '${escapeHtmlAttr(k)}', '')" class="search-result-item w-full text-left px-3.5 py-2.5 flex items-center gap-2.5 border-b border-slate-100 last:border-b-0">
+                            <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-door-open"></i></span>
+                            <span class="text-xs font-bold text-slate-800">Kelas ${escapeHtmlAttr(k)}</span>
+                        </button>`);
+                    });
+                }
+                if (mapelMatches.length > 0) {
+                    parts.push(`<div class="px-3.5 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Mata Pelajaran</div>`);
+                    mapelMatches.forEach(m => {
+                        parts.push(`<button type="button" onclick="jumpFromSearchResult('mapel', '${escapeHtmlAttr(m)}', '')" class="search-result-item w-full text-left px-3.5 py-2.5 flex items-center gap-2.5 border-b border-slate-100 last:border-b-0">
+                            <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-book"></i></span>
+                            <span class="text-xs font-bold text-slate-800 truncate">${escapeHtmlAttr(m)}</span>
+                        </button>`);
+                    });
+                }
+                if (menus.length > 0) {
+                    parts.push(`<div class="px-3.5 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Menu Cepat</div>`);
+                    menus.forEach(m => {
+                        parts.push(`<button type="button" onclick="jumpFromSearchResult('menu', '${escapeHtmlAttr(m.id)}', '')" class="search-result-item w-full text-left px-3.5 py-2.5 flex items-center gap-2.5 border-b border-slate-100 last:border-b-0">
+                            <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs shrink-0"><i class="fa-solid ${m.icon}"></i></span>
+                            <span class="text-xs font-bold text-slate-800">${escapeHtmlAttr(m.label)}</span>
+                        </button>`);
+                    });
+                }
+
+                const html = parts.length > 0
+                    ? `<div class="py-1">${parts.join('')}</div>`
+                    : `<div class="p-5 text-center text-xs text-slate-400"><i class="fa-solid fa-magnifying-glass text-lg mb-2 block opacity-50"></i>Tidak ditemukan hasil untuk "<b>${escapeHtmlAttr(rawQuery.trim())}</b>"</div>`;
+
+                const isMobile = window.innerWidth < 768;
+                if (desktopBox) {
+                    desktopBox.innerHTML = html;
+                    desktopBox.classList.toggle('hidden', isMobile);
+                }
+                if (mobileBox) {
+                    mobileBox.innerHTML = html;
+                    mobileBox.classList.toggle('hidden', !isMobile);
+                }
+            }
+
+            function jumpFromSearchResult(type, val1, val2) {
+                hideGlobalSearchDropdowns();
+                const role = currentUser ? currentUser.role : '';
+                if (type === 'menu') {
+                    clearGlobalSearch(true);
+                    toggleMobileSearch(false);
+                    switchView(val1);
+                    return;
+                }
+                if (type === 'siswa') {
+                    const nis = val1, kelas = val2;
+                    if (role === 'Guru') {
+                        const task = (globalData.penugasan || []).find(p => p[0] === currentUser.username && p[1] !== 'WALI_KELAS' && p[2] === kelas);
+                        switchView('input-nilai');
+                        if (task) {
+                            const mapelEl = document.getElementById('inputMapelGuru');
+                            const kelasEl = document.getElementById('filterKelasGuru');
+                            if (mapelEl) { mapelEl.value = task[1]; renderDropdownKelasGuru(task[1]); }
+                            if (kelasEl) kelasEl.value = kelas;
+                            renderFormInputNilai();
+                        }
+                    } else if (role === 'Wali Kelas') {
+                        switchView('cetak-rapor');
+                        const kr = document.getElementById('filterKelasRapor');
+                        if (kr) { kr.value = kelas; loadSiswaUntukRapor(); }
+                    } else {
+                        switchView('kelola-siswa');
+                        switchTabSiswa('tab-siswa');
+                        const fks = document.getElementById('filterKelolaSiswa');
+                        if (fks) { fks.value = kelas; renderTabelSiswa(); }
+                    }
+                    onGlobalSearchInput(nis, 'jump');
+                    hideGlobalSearchDropdowns();
+                    toggleMobileSearch(false);
+                    return;
+                }
+                if (type === 'kelas') {
+                    const kelas = val1;
+                    clearGlobalSearch(true);
+                    toggleMobileSearch(false);
+                    if (role === 'Guru') {
+                        const task = (globalData.penugasan || []).find(p => p[0] === currentUser.username && p[1] !== 'WALI_KELAS' && p[2] === kelas);
+                        switchView('input-nilai');
+                        if (task) {
+                            const mapelEl = document.getElementById('inputMapelGuru');
+                            const kelasEl = document.getElementById('filterKelasGuru');
+                            if (mapelEl) { mapelEl.value = task[1]; renderDropdownKelasGuru(task[1]); }
+                            if (kelasEl) kelasEl.value = kelas;
+                            renderFormInputNilai();
+                        }
+                    } else {
+                        switchView('leger');
+                        const kl = document.getElementById('filterKelasLeger');
+                        if (kl) { kl.value = kelas; tampilkanLeger(); }
+                    }
+                    return;
+                }
+                if (type === 'mapel') {
+                    const mapel = val1;
+                    clearGlobalSearch(true);
+                    toggleMobileSearch(false);
+                    if (role === 'Guru') {
+                        switchView('input-nilai');
+                        const mapelEl = document.getElementById('inputMapelGuru');
+                        if (mapelEl) { mapelEl.value = mapel; renderDropdownKelasGuru(mapel); }
+                    } else if (role === 'Admin') {
+                        switchView('kelola-mapel');
+                        onGlobalSearchInput(mapel, 'jump');
+                        hideGlobalSearchDropdowns();
+                    }
+                }
+            }
+
+            document.addEventListener('click', (e) => {
+                const wrap = document.getElementById('globalSearchWrap');
+                const mBar = document.getElementById('mobileSearchBar');
+                const mBtn = document.getElementById('btnMobileSearchToggle');
+                if (wrap && !wrap.contains(e.target) && (!mBar || !mBar.contains(e.target)) && (!mBtn || !mBtn.contains(e.target))) {
+                    hideGlobalSearchDropdowns();
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && currentUser) {
+                    e.preventDefault();
+                    if (window.innerWidth < 768) toggleMobileSearch(true);
+                    else { const d = document.getElementById('globalSearchInput'); if (d) { d.focus(); d.select(); } }
+                } else if (e.key === 'Escape') {
+                    hideGlobalSearchDropdowns();
+                }
+            });
 
             async function refreshDataSeluruhnya() {
                 if (dirtyNilaiMap.size > 0) {
@@ -2280,7 +2807,14 @@
                 const u = document.getElementById('username').value, p = document.getElementById('password').value;
                 showLoading(true);
                 try {
-                    const res = await callAuthApi({ action: 'login', username: u, password: p });
+                    const cachedLogo = localStorage.getItem('app_logo') || '';
+                    const res = await callAuthApi({
+                        action: 'login',
+                        username: u,
+                        password: p,
+                        includeData: true,
+                        logoSig: getLogoSignature(cachedLogo)
+                    });
                     if (res.maintenance) {
                         latestPublicSettings = Object.assign({}, latestPublicSettings, {
                             'Mode Maintenance': 'Aktif',
@@ -2296,10 +2830,9 @@
                         Swal.fire({icon: 'error', title: 'Gagal', text: res.message});
                         return;
                     }
-                    // Lapisan proteksi tambahan jika server /api/auth masih versi lama: cek /settings sebelum membuka aplikasi untuk non-Admin
-                    if (res.role !== 'Admin') {
+                    if (res.role !== 'Admin' && !res.maintenanceChecked) {
                         try {
-                            const snapSet = await db.ref('settings').once('value', { logoSig: getLogoSignature(localStorage.getItem('app_logo') || '') });
+                            const snapSet = await db.ref('settings').once('value', { logoSig: getLogoSignature(cachedLogo) });
                             const freshSet = snapSet.val() || {};
                             latestPublicSettings = freshSet;
                             updateMaintenanceBanners(freshSet);
@@ -2317,20 +2850,29 @@
                         }
                     }
                     res.username = u;
-                    loginSuccess(res);
+                    await loginSuccess(res, res.initialData || null, Number(res.apiVersion || 0));
                 } catch (err) {
                     handleDbError(err);
                 }
             }
 
-            function loginSuccess(user) {
+            async function loginSuccess(user, bootstrapData, bootstrapApiVer) {
                 currentUser = user;
+                if (Number(bootstrapApiVer) > fbServerApiVersion) {
+                    fbServerApiVersion = Number(bootstrapApiVer);
+                    if (fbServerApiVersion >= 2) fbServerSupportsPatch = true;
+                }
                 document.getElementById('loginPage').classList.add('hidden');
                 document.getElementById('appWrapper').classList.remove('hidden');
                 document.getElementById('userFullName').innerText = user.nama;
                 document.getElementById('userRoleBadge').innerText = user.role;
                 document.getElementById('userInitial').innerText = user.nama.charAt(0).toUpperCase();
-                buildMenu(); fetchDataAndInit();
+                buildMenu();
+                if (bootstrapData && typeof bootstrapData === 'object') {
+                    await hydrateAppData(bootstrapData, bootstrapApiVer || 3);
+                } else {
+                    await fetchDataAndInit();
+                }
             }
 
             function logout() {
@@ -2378,6 +2920,8 @@
                             showLoading(false);
                         }
                         closeMobileSidebar();
+                        clearGlobalSearch(true);
+                        toggleMobileSearch(false);
                         dirtyNilaiMap.clear();
                         syncedNilaiSignatures.clear();
                         activeFormMapel = ""; activeFormKelas = "";
@@ -2429,6 +2973,9 @@
 
                 if(viewId === 'input-nilai') initViewInputNilai(); if(viewId === 'presensi') initViewPresensi(); if(viewId === 'pengaturan') initViewPengaturan(); if(viewId === 'kelola-user') initViewKelolaUser(); if(viewId === 'kelola-siswa') initViewKelolaSiswa(); if(viewId === 'kelola-mapel') initViewKelolaMapel(); if(viewId === 'status-penilaian') initViewStatusPenilaian(); if(viewId === 'penugasan') initViewPenugasan();
                 closeMobileSidebar();
+                hideGlobalSearchDropdowns();
+                const matchAfterSwitch = applyActiveViewSearchFilter(currentSearchQuery);
+                updateSearchChromeUI(currentSearchQuery, matchAfterSwitch);
                 const contentEl = document.getElementById('contentArea'); if (contentEl) contentEl.scrollTop = 0;
             }
 
@@ -2588,6 +3135,7 @@
                     rowsHtml.push(`<tr class="hover:bg-slate-50 student-row" data-nis="${escapeHtmlAttr(nis)}"><td class="px-3 md:px-4 py-2.5 md:py-3 border-b text-center">${idx + 1}</td><td class="px-3 md:px-4 py-2.5 md:py-3 border-b font-bold whitespace-nowrap">${nis}</td><td class="px-3 md:px-4 py-2.5 md:py-3 border-b min-w-[165px]">${nama}</td><td class="px-1.5 md:px-2.5 py-2.5 md:py-3 border-b"><select data-type="sikap" class="inp-sikap w-full min-w-[64px] p-2 border border-slate-200 rounded-lg text-center font-semibold bg-white"><option value="-" ${sikap==='-'?'selected':''}>-</option><option value="A" ${sikap==='A'?'selected':''}>A</option><option value="B" ${sikap==='B'?'selected':''}>B</option><option value="C" ${sikap==='C'?'selected':''}>C</option><option value="D" ${sikap==='D'?'selected':''}>D</option></select></td>${tdParts.join('')}<td class="px-3 md:px-4 py-2.5 md:py-3 border-b font-black text-emerald-600 text-center cell-avg bg-emerald-50/50 whitespace-nowrap">${avgText}</td></tr>`);
                 });
                 tbody.innerHTML = rowsHtml.join(''); area.classList.remove('hidden');
+                if (currentSearchQuery) updateSearchChromeUI(currentSearchQuery, applyActiveViewSearchFilter(currentSearchQuery));
                 if (dirtyNilaiMap.size === 0 && !isAutosaving) {
                     setAutosaveStatus(lastAutosaveTimeStr ? 'saved' : 'idle');
                 }
@@ -2666,6 +3214,7 @@
                     let nis = String(s[0] == null ? '' : s[0]), nama = s[1], ex = dataIndex.presensiByNis.get(nis);
                     rowsHtml.push(`<tr class="hover:bg-slate-50 presensi-row" data-nis="${escapeHtmlAttr(nis)}"><td class="px-3 md:px-5 py-2.5 md:py-3 border-b text-center">${idx + 1}</td><td class="px-3 md:px-5 py-2.5 md:py-3 border-b font-bold whitespace-nowrap">${nis}</td><td class="px-3 md:px-5 py-2.5 md:py-3 border-b min-w-[165px]">${nama}</td><td class="px-2 md:px-4 py-2.5 md:py-3 border-b"><input type="number" inputmode="numeric" min="0" class="w-full min-w-[64px] p-2 border border-slate-200 rounded-lg text-center" data-type="sakit" value="${ex&&ex[1]?ex[1]:''}"></td><td class="px-2 md:px-4 py-2.5 md:py-3 border-b"><input type="number" inputmode="numeric" min="0" class="w-full min-w-[64px] p-2 border border-slate-200 rounded-lg text-center" data-type="izin" value="${ex&&ex[2]?ex[2]:''}"></td><td class="px-2 md:px-4 py-2.5 md:py-3 border-b"><input type="number" inputmode="numeric" min="0" class="w-full min-w-[64px] p-2 border border-slate-200 rounded-lg text-center" data-type="alpha" value="${ex&&ex[3]?ex[3]:''}"></td><td class="px-2 md:px-4 py-2.5 md:py-3 border-b"><input type="number" inputmode="numeric" min="0" class="w-full min-w-[64px] p-2 border border-slate-200 rounded-lg text-center" data-type="telat" value="${ex&&ex[4]?ex[4]:''}"></td></tr>`);
                 }); tbody.innerHTML = rowsHtml.join(''); area.classList.remove('hidden');
+                if (currentSearchQuery) updateSearchChromeUI(currentSearchQuery, applyActiveViewSearchFilter(currentSearchQuery));
             }
 
             function simpanPresensi() {
@@ -2796,7 +3345,7 @@
             }
 
             function initViewKelolaSiswa() { switchTabSiswa('tab-kelas'); renderTabelKelas(); renderTabelSiswa(); }
-            function switchTabSiswa(tId) { document.querySelectorAll('.tab-siswa-content').forEach(e=>e.classList.add('hidden')); document.getElementById(tId).classList.remove('hidden'); document.querySelectorAll('.tab-siswa-btn').forEach(b=>{b.classList.remove('bg-white','shadow-sm','text-cyan-600');b.classList.add('text-slate-500');}); const aBtn=document.getElementById('btn-'+tId); if(aBtn){aBtn.classList.remove('text-slate-500');aBtn.classList.add('bg-white','shadow-sm','text-cyan-600');} }
+            function switchTabSiswa(tId) { document.querySelectorAll('.tab-siswa-content').forEach(e=>e.classList.add('hidden')); document.getElementById(tId).classList.remove('hidden'); document.querySelectorAll('.tab-siswa-btn').forEach(b=>{b.classList.remove('bg-white','shadow-sm','text-cyan-600');b.classList.add('text-slate-500');}); const aBtn=document.getElementById('btn-'+tId); if(aBtn){aBtn.classList.remove('text-slate-500');aBtn.classList.add('bg-white','shadow-sm','text-cyan-600');} if (currentSearchQuery) updateSearchChromeUI(currentSearchQuery, applyActiveViewSearchFilter(currentSearchQuery)); }
             
             function renderTabelKelas() {
                 let html = ''; (globalData.kelas || []).forEach((k, i) => { html += `<tr class="hover:bg-slate-50"><td class="px-5 py-3 border-b text-center">${i+1}</td><td class="px-5 py-3 border-b font-bold">${k}</td><td class="px-5 py-3 border-b text-center"><button onclick="bukaModalKelas('edit', '${k}')" class="text-blue-500 hover:text-blue-700 mx-2"><i class="fa-solid fa-edit"></i></button><button onclick="hapusKelas('${k}')" class="text-rose-500 hover:text-rose-700 mx-2"><i class="fa-solid fa-trash"></i></button></td></tr>`; });
@@ -2883,7 +3432,7 @@
             }
 
             function initViewPenugasan() { switchTabPenugasan('tab-penugasan-guru'); renderTabelPenugasanGuru(); renderTabelPenugasanWali(); }
-            function switchTabPenugasan(tId) { document.querySelectorAll('.tab-penugasan-content').forEach(e=>e.classList.add('hidden')); document.getElementById(tId).classList.remove('hidden'); document.querySelectorAll('.tab-penugasan-btn').forEach(b=>{b.classList.remove('bg-white','shadow-sm','text-indigo-600');b.classList.add('text-slate-500');}); const aBtn=document.getElementById('btn-'+tId); if(aBtn){aBtn.classList.remove('text-slate-500');aBtn.classList.add('bg-white','shadow-sm','text-indigo-600');} }
+            function switchTabPenugasan(tId) { document.querySelectorAll('.tab-penugasan-content').forEach(e=>e.classList.add('hidden')); document.getElementById(tId).classList.remove('hidden'); document.querySelectorAll('.tab-penugasan-btn').forEach(b=>{b.classList.remove('bg-white','shadow-sm','text-indigo-600');b.classList.add('text-slate-500');}); const aBtn=document.getElementById('btn-'+tId); if(aBtn){aBtn.classList.remove('text-slate-500');aBtn.classList.add('bg-white','shadow-sm','text-indigo-600');} if (currentSearchQuery) updateSearchChromeUI(currentSearchQuery, applyActiveViewSearchFilter(currentSearchQuery)); }
             
             function renderTabelPenugasanGuru() {
                 let html = ''; (globalData.users || []).filter(u => u[3] === 'Guru').forEach((u, i) => {
@@ -3014,6 +3563,7 @@
                     rowParts.push(`<td class="px-3 md:px-4 py-2.5 md:py-3 border-b border-r text-center">${pr&&pr[1]?pr[1]:'-'}</td><td class="px-3 md:px-4 py-2.5 md:py-3 border-b border-r text-center">${pr&&pr[2]?pr[2]:'-'}</td><td class="px-3 md:px-4 py-2.5 md:py-3 border-b border-r text-center">${pr&&pr[3]?pr[3]:'-'}</td><td class="px-3 md:px-4 py-2.5 md:py-3 border-b text-center">${pr&&pr[4]?pr[4]:'-'}</td></tr>`);
                     tbParts.push(rowParts.join(''));
                 }); document.getElementById('tbodyLeger').innerHTML = tbParts.join(''); area.classList.remove('hidden');
+                if (currentSearchQuery) updateSearchChromeUI(currentSearchQuery, applyActiveViewSearchFilter(currentSearchQuery));
                 if (currentUser && currentUser.role === 'Admin') {
                     document.getElementById('btnDownloadLeger').classList.remove('hidden');
                     ensureXlsxLoaded().catch(() => {});
@@ -3026,6 +3576,7 @@
                 const rowsHtml = [];
                 (dataIndex.siswaByKelas.get(kelas) || []).forEach((s, i) => { rowsHtml.push(`<tr><td class="px-4 md:px-5 py-3.5 md:py-4 border-b text-center">${i+1}</td><td class="px-4 md:px-5 py-3.5 md:py-4 border-b font-bold whitespace-nowrap">${s[0]}</td><td class="px-4 md:px-5 py-3.5 md:py-4 border-b">${s[1]}</td><td class="px-4 md:px-5 py-3.5 md:py-4 border-b text-center"><button onclick="cetakRaporPersonal('${escapeHtmlAttr(s[0])}')" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap transition-colors"><i class="fa-solid fa-print mr-1.5"></i> Cetak</button></td></tr>`); });
                 document.getElementById('tbodyListRapor').innerHTML = rowsHtml.join(''); area.classList.remove('hidden'); btnKolektif.classList.remove('hidden');
+                if (currentSearchQuery) updateSearchChromeUI(currentSearchQuery, applyActiveViewSearchFilter(currentSearchQuery));
             }
 
             function buildHTMLRapor(nis) {
