@@ -342,11 +342,69 @@ module.exports = async function handler(req, res) {
       const periodHint = String(req.query.periodHint || "");
       const legacyHint = String(req.query.legacyHint || "");
 
+      // Endpoint khusus sinkronisasi nilai & presensi periode aktif secara latar belakang (tanpa mengunduh ulang users/settings/siswa)
+      if (cleanPath === "__active_scores__") {
+        const safePeriod = String(periodHint || "").replace(/[^A-Za-z0-9_]/g, "");
+        if (!safePeriod) {
+          return res.status(400).json({ success: false, message: "Periode aktif tidak valid." });
+        }
+        const isGuru = role === "Guru";
+        const includeLegacy = legacyHint === "1";
+        const scoreJobs = {
+          periodNilai: fetchNodeJson(baseUrl, secret, `nilai_periode/${safePeriod}`)
+        };
+        if (!isGuru) scoreJobs.periodPresensi = fetchNodeJson(baseUrl, secret, `presensi_periode/${safePeriod}`);
+        if (includeLegacy) {
+          scoreJobs.legacyNilai = fetchNodeJson(baseUrl, secret, "nilai");
+          if (!isGuru) scoreJobs.legacyPresensi = fetchNodeJson(baseUrl, secret, "presensi");
+        }
+        const sKeys = Object.keys(scoreJobs);
+        const sVals = await Promise.all(sKeys.map((k) => scoreJobs[k]));
+        const sData = {};
+        for (let i = 0; i < sKeys.length; i++) sData[sKeys[i]] = sVals[i];
+
+        let nilaiList = resolvePeriodRows(
+          includeLegacy ? sData.legacyNilai : null,
+          sData.periodNilai,
+          includeLegacy,
+          (r) => (r[1] != null && r[3] != null ? `${r[1]}_${r[3]}` : String(r[0] || ""))
+        );
+        const filterClasses = String(req.query.classes || "").split("|").filter(Boolean);
+        const filterMapels = String(req.query.mapels || "").split("|").filter(Boolean);
+        if (filterClasses.length > 0 || filterMapels.length > 0) {
+          const cSet = new Set(filterClasses);
+          const mSet = new Set(filterMapels);
+          nilaiList = nilaiList.filter((n) => {
+            const cOk = cSet.size === 0 || cSet.has(String(n[2] || ""));
+            const mOk = mSet.size === 0 || mSet.has(String(n[3] || ""));
+            return cOk && mOk;
+          });
+        }
+        const presensiList = isGuru
+          ? []
+          : resolvePeriodRows(
+              includeLegacy ? sData.legacyPresensi : null,
+              sData.periodPresensi,
+              includeLegacy,
+              (r) => (r[0] != null ? String(r[0]) : "")
+            );
+
+        return res.status(200).json({
+          success: true,
+          apiVersion: 4,
+          data: {
+            nilai: nilaiList,
+            presensi: presensiList,
+            _activePeriod: safePeriod
+          }
+        });
+      }
+
       // Optimasi payload super cepat: ambil hanya node periode aktif secara paralel tanpa mengunduh arsip semester lain
       if (cleanPath === "") {
         const activeRaw = await fetchActiveDatabaseParallel(baseUrl, secret, role, periodHint, legacyHint);
         const projected = projectDataForClient(activeRaw, role, username, logoSig);
-        return res.status(200).json({ success: true, apiVersion: 3, data: projected });
+        return res.status(200).json({ success: true, apiVersion: 4, data: projected });
       }
 
       const targetUrl = `${baseUrl}${cleanPath}.json?auth=${encodeURIComponent(secret)}`;

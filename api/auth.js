@@ -319,14 +319,42 @@ module.exports = async function handler(req, res) {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     const action = body.action;
 
-    // 1. VERIFIKASI LOGIN (cek kredensial sekaligus status Mode Maintenance secara paralel)
+    // 0. WARMUP PING (menghilangkan cold-start Vercel saat user mengetik login)
+    if (action === "ping") {
+      return res.status(200).json({ success: true, warm: true, apiVersion: 4 });
+    }
+
+    // 1. VERIFIKASI LOGIN (1-RTT paralel super cepat langsung siap tampilkan Dashboard!)
     if (action === "login") {
-      const [users, settings] = await Promise.all([
-        getUsersFromFirebase(baseUrl, secret),
-        getSettingsFromFirebase(baseUrl, secret)
-      ]);
       const username = String(body.username || "");
       const password = String(body.password || "");
+      const useFastBoot = Boolean(body.fastBoot);
+
+      let users = [];
+      let settings = {};
+      let prefetchedCore = null;
+
+      if (useFastBoot) {
+        // Ambil 6 node ringan inti dalam 1 batch paralel (T=0ms) tanpa mengunduh ribuan baris nilai di jalur kritis login!
+        const [uList, setObj, rawSiswa, rawMapel, rawKelas, rawPenugasan] = await Promise.all([
+          getUsersFromFirebase(baseUrl, secret),
+          getSettingsFromFirebase(baseUrl, secret),
+          fetchNodeJson(baseUrl, secret, "siswa").catch(() => null),
+          fetchNodeJson(baseUrl, secret, "mapel").catch(() => null),
+          fetchNodeJson(baseUrl, secret, "kelas").catch(() => null),
+          fetchNodeJson(baseUrl, secret, "penugasan").catch(() => null)
+        ]);
+        users = uList;
+        settings = setObj;
+        prefetchedCore = { rawSiswa, rawMapel, rawKelas, rawPenugasan };
+      } else {
+        const [uList, setObj] = await Promise.all([
+          getUsersFromFirebase(baseUrl, secret),
+          getSettingsFromFirebase(baseUrl, secret)
+        ]);
+        users = uList;
+        settings = setObj;
+      }
 
       const found = users.find(
         (u) => String(u[1] || "") === username && String(u[2] || "") === password
@@ -353,10 +381,70 @@ module.exports = async function handler(req, res) {
           role: role,
           nama: String(found[4] || ""),
           maintenanceChecked: true,
-          apiVersion: 3
+          apiVersion: 4
         };
 
-        if (body.includeData) {
+        if (useFastBoot && prefetchedCore) {
+          const logoSig = String(body.logoSig || "");
+          const safeSettings = Object.assign({}, settings || {});
+          if (logoSig && safeSettings["Logo Sekolah"] && getLogoSignature(safeSettings["Logo Sekolah"]) === logoSig) {
+            safeSettings["Logo Sekolah"] = "__CACHED__";
+          }
+          const activePeriod = makePeriodKey(safeSettings["Tahun Ajaran"], safeSettings["Semester"]);
+          const legacyActive = isLegacyPeriodActive(safeSettings, activePeriod);
+          const allSiswa = toArraySafe(prefetchedCore.rawSiswa).filter(Array.isArray);
+          const allMapel = toArraySafe(prefetchedCore.rawMapel).filter(Array.isArray);
+          const allKelas = toArraySafe(prefetchedCore.rawKelas);
+          const allPenugasan = toArraySafe(prefetchedCore.rawPenugasan).filter(Array.isArray);
+
+          let manualClasses = [];
+          try {
+            if (safeSettings["Daftar_Kelas_Manual"]) manualClasses = JSON.parse(safeSettings["Daftar_Kelas_Manual"]);
+          } catch (e) {}
+          const counts = {
+            siswa: allSiswa.length,
+            kelas: new Set([...allKelas, ...manualClasses]).size,
+            mapel: allMapel.length
+          };
+
+          let projUsers = users;
+          let projSiswa = allSiswa;
+          let projPenugasan = allPenugasan;
+
+          if (role === "Guru" && username) {
+            const uStr = String(username);
+            const myTasks = allPenugasan.filter((p) => String(p[0]) === uStr && p[1] !== "WALI_KELAS");
+            const myClasses = new Set(myTasks.map((p) => String(p[2])));
+            projPenugasan = allPenugasan.filter(
+              (p) => (String(p[0]) === uStr && p[1] !== "WALI_KELAS") || (p[1] === "WALI_KELAS" && myClasses.has(String(p[2])))
+            );
+            projUsers = users.map((u) => ["", u[1] || "", "", u[3] || "", u[4] || "", ""]);
+            projSiswa = allSiswa.filter((s) => myClasses.has(String(s[2])));
+          } else if (role === "Wali Kelas" && username) {
+            const uStr = String(username);
+            const myClasses = new Set(
+              allPenugasan.filter((p) => String(p[0]) === uStr && p[1] === "WALI_KELAS").map((p) => String(p[2]))
+            );
+            projUsers = users.map((u) => ["", u[1] || "", "", u[3] || "", u[4] || "", ""]);
+            projSiswa = allSiswa.filter((s) => myClasses.has(String(s[2])));
+            projPenugasan = allPenugasan.filter((p) => myClasses.has(String(p[2])));
+          }
+
+          responsePayload.initialData = {
+            settings: safeSettings,
+            users: projUsers,
+            siswa: projSiswa,
+            mapel: allMapel,
+            nilai: [],
+            kelas: allKelas,
+            penugasan: projPenugasan,
+            presensi: [],
+            _counts: counts,
+            _activePeriod: activePeriod,
+            _legacyActive: legacyActive,
+            _scoresDeferred: true
+          };
+        } else if (body.includeData) {
           try {
             responsePayload.initialData = await buildBootstrapData(
               baseUrl,

@@ -738,6 +738,40 @@
                 background-color: #0f172a !important;
                 border-color: #1e293b !important;
             }
+
+            /* Sidebar Section Dividers & Dashboard Quick Actions */
+            .sidebar-section-label {
+                font-size: 10px;
+                font-weight: 800;
+                letter-spacing: 0.11em;
+                text-transform: uppercase;
+                color: #64748b;
+                padding: 0.75rem 0.85rem 0.35rem;
+                user-select: none;
+            }
+            .sidebar-section-label:first-child { padding-top: 0.15rem; }
+            .quick-action-btn {
+                transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+            }
+            .quick-action-btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.14);
+                border-color: rgba(16, 185, 129, 0.45) !important;
+            }
+            html.dark .quick-action-btn {
+                background-color: #10192b !important;
+                border-color: #334155 !important;
+            }
+            html.dark .quick-action-btn:hover {
+                background-color: #1a2740 !important;
+                border-color: rgba(52, 211, 153, 0.5) !important;
+                box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.55) !important;
+            }
+            .btn-primary-emerald:disabled {
+                opacity: 0.82;
+                cursor: wait;
+                filter: none;
+            }
         }
         @media print {
             body * { visibility: hidden; }
@@ -824,9 +858,9 @@
                                 </button>
                             </div>
                         </div>
-                        <button type="submit" class="btn-primary-emerald w-full text-white font-bold py-3.5 rounded-xl tracking-wide text-sm flex items-center justify-center gap-2">
-                            <span>MASUK KE SISTEM</span>
-                            <i class="fa-solid fa-arrow-right text-xs"></i>
+                        <button type="submit" id="btnLoginSubmit" class="btn-primary-emerald w-full text-white font-bold py-3.5 rounded-xl tracking-wide text-sm flex items-center justify-center gap-2">
+                            <span id="btnLoginLabel">MASUK KE SISTEM</span>
+                            <i id="btnLoginIcon" class="fa-solid fa-arrow-right text-xs"></i>
                         </button>
                     </form>
                     <div class="mt-7 pt-5 border-t border-slate-100 text-center">
@@ -946,31 +980,49 @@
                 <div class="flex-1 overflow-auto touch-scroll p-3.5 sm:p-6 md:p-8" id="contentArea">
                     
                     <div id="view-dashboard" class="view-section hidden">
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-8">
-                            <div class="stat-card bg-white rounded-2xl border border-slate-200/75 p-5 sm:p-6 flex items-center relative overflow-hidden">
-                                <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-indigo-500"></div>
-                                <div class="rounded-2xl bg-indigo-50 border border-indigo-100 p-3.5 sm:p-4 mr-4 sm:mr-5 shrink-0"><i class="fa-solid fa-users text-2xl sm:text-3xl text-indigo-600"></i></div>
-                                <div class="min-w-0"><p class="text-[11px] text-slate-500 font-bold uppercase tracking-wider mb-1">Total Siswa</p><h3 class="text-3xl font-extrabold text-slate-800 tabular-nums leading-none" id="dashSiswa">0</h3></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-7">
+                            <div class="stat-card bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 flex items-center relative overflow-hidden">
+                                <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-indigo-500 to-violet-500"></div>
+                                <div class="rounded-2xl bg-gradient-to-br from-indigo-100/90 to-indigo-50 border border-indigo-100 p-3.5 sm:p-4 mr-4 sm:mr-5 shrink-0"><i class="fa-solid fa-users text-2xl sm:text-3xl text-indigo-600"></i></div>
+                                <div class="min-w-0">
+                                    <p class="text-[11px] text-slate-500 font-bold uppercase tracking-wider mb-1">Total Siswa</p>
+                                    <h3 class="text-3xl font-extrabold text-slate-800 tabular-nums leading-none" id="dashSiswa">0</h3>
+                                    <p class="text-[11px] text-slate-400 font-medium mt-1.5 truncate">Terdaftar aktif</p>
+                                </div>
                             </div>
-                            <div class="stat-card bg-white rounded-2xl border border-slate-200/75 p-5 sm:p-6 flex items-center relative overflow-hidden">
-                                <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-emerald-500"></div>
-                                <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 sm:p-4 mr-4 sm:mr-5 shrink-0"><i class="fa-solid fa-door-open text-2xl sm:text-3xl text-emerald-600"></i></div>
-                                <div class="min-w-0"><p class="text-[11px] text-slate-500 font-bold uppercase tracking-wider mb-1">Total Kelas</p><h3 class="text-3xl font-extrabold text-slate-800 tabular-nums leading-none" id="dashKelas">0</h3></div>
+                            <div class="stat-card bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 flex items-center relative overflow-hidden">
+                                <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-emerald-500 to-teal-500"></div>
+                                <div class="rounded-2xl bg-gradient-to-br from-emerald-100/90 to-emerald-50 border border-emerald-200 p-3.5 sm:p-4 mr-4 sm:mr-5 shrink-0"><i class="fa-solid fa-door-open text-2xl sm:text-3xl text-emerald-600"></i></div>
+                                <div class="min-w-0">
+                                    <p class="text-[11px] text-slate-500 font-bold uppercase tracking-wider mb-1">Total Kelas</p>
+                                    <h3 class="text-3xl font-extrabold text-slate-800 tabular-nums leading-none" id="dashKelas">0</h3>
+                                    <p class="text-[11px] text-slate-400 font-medium mt-1.5 truncate">Rombongan belajar</p>
+                                </div>
                             </div>
-                            <div class="stat-card bg-white rounded-2xl border border-slate-200/75 p-5 sm:p-6 flex items-center relative overflow-hidden">
-                                <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-blue-600"></div>
-                                <div class="rounded-2xl bg-blue-50 border border-blue-200 p-3.5 sm:p-4 mr-4 sm:mr-5 shrink-0"><i class="fa-solid fa-book-open text-2xl sm:text-3xl text-blue-600"></i></div>
-                                <div class="min-w-0"><p class="text-[11px] text-slate-500 font-bold uppercase tracking-wider mb-1">Mata Pelajaran</p><h3 class="text-3xl font-extrabold text-slate-800 tabular-nums leading-none" id="dashMapel">0</h3></div>
+                            <div class="stat-card bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 flex items-center relative overflow-hidden">
+                                <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-blue-600 to-cyan-500"></div>
+                                <div class="rounded-2xl bg-gradient-to-br from-blue-100/90 to-blue-50 border border-blue-200 p-3.5 sm:p-4 mr-4 sm:mr-5 shrink-0"><i class="fa-solid fa-book-open text-2xl sm:text-3xl text-blue-600"></i></div>
+                                <div class="min-w-0">
+                                    <p class="text-[11px] text-slate-500 font-bold uppercase tracking-wider mb-1">Mata Pelajaran</p>
+                                    <h3 class="text-3xl font-extrabold text-slate-800 tabular-nums leading-none" id="dashMapel">0</h3>
+                                    <p class="text-[11px] text-slate-400 font-medium mt-1.5 truncate">Kurikulum aktif</p>
+                                </div>
                             </div>
                         </div>
                         
-                        <div class="app-card bg-white rounded-2xl md:rounded-3xl border border-slate-200/75 p-5 sm:p-7 md:p-8 relative overflow-hidden">
+                        <div class="app-card bg-white rounded-2xl md:rounded-3xl border border-slate-200/80 p-5 sm:p-7 md:p-8 relative overflow-hidden">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 relative z-10">
                                 <div>
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold uppercase tracking-wider mb-2.5">
-                                        <i class="fa-solid fa-calendar-check text-emerald-600"></i>
-                                        <span id="dashPeriodBadge">Periode Aktif</span>
-                                    </span>
+                                    <div class="flex flex-wrap items-center gap-2 mb-2.5">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold uppercase tracking-wider">
+                                            <i class="fa-solid fa-calendar-check text-emerald-600"></i>
+                                            <span id="dashPeriodBadge">Periode Aktif</span>
+                                        </span>
+                                        <span id="dashGreetingBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-bold tracking-wide">
+                                            <i id="dashGreetingIcon" class="fa-solid fa-sun text-amber-500 text-[10px]"></i>
+                                            <span id="dashGreetingText">Selamat Bertugas</span>
+                                        </span>
+                                    </div>
                                     <h3 class="text-xl md:text-2xl font-extrabold text-slate-800 tracking-tight">Selamat Datang di Erapor Tengah Semester</h3>
                                 </div>
                             </div>
@@ -991,6 +1043,20 @@
                                         <p class="text-slate-600 text-xs sm:text-sm leading-relaxed">Seluruh data penilaian, sikap, dan kehadiran siswa tercatat secara aman untuk memudahkan penyusunan leger kelas serta pencetakan rapor tengah semester.</p>
                                     </div>
                                 </div>
+                            </div>
+
+                            <div id="dashQuickActionsWrap" class="hidden mt-6 pt-5 border-t border-slate-200/80 relative z-10">
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-bolt text-emerald-500"></i>
+                                        <span>Akses Cepat</span>
+                                    </span>
+                                    <span class="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                                        <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-500">Ctrl+K</kbd>
+                                        <span>untuk mencari siswa atau menu</span>
+                                    </span>
+                                </div>
+                                <div id="dashQuickActions" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
                             </div>
                         </div>
                     </div>
@@ -2215,8 +2281,125 @@
                 }
             });
 
+            let scoresSyncPromise = null;
+            let scoresSyncToken = 0;
+            let scoresLoadedForPeriod = '';
+
+            function setLoginButtonLoading(isLoading) {
+                const btn = document.getElementById('btnLoginSubmit');
+                const lbl = document.getElementById('btnLoginLabel');
+                const ico = document.getElementById('btnLoginIcon');
+                const u = document.getElementById('username');
+                const p = document.getElementById('password');
+                if (btn) btn.disabled = Boolean(isLoading);
+                if (u) u.readOnly = Boolean(isLoading);
+                if (p) p.readOnly = Boolean(isLoading);
+                if (lbl) lbl.innerText = isLoading ? 'MEMASUKI SISTEM...' : 'MASUK KE SISTEM';
+                if (ico) ico.className = isLoading ? 'fa-solid fa-circle-notch fa-spin text-sm' : 'fa-solid fa-arrow-right text-xs';
+            }
+
+            function setBackgroundSyncIndicator(isSyncing) {
+                const icon = document.getElementById('iconRefreshView');
+                const btn = document.getElementById('btnRefreshView');
+                if (icon && !isRefreshingView) {
+                    icon.classList.toggle('fa-spin', Boolean(isSyncing));
+                }
+                if (btn && !isRefreshingView) {
+                    btn.setAttribute('title', isSyncing ? 'Menyinkronkan data nilai periode aktif...' : 'Refresh Data yang Ditampilkan');
+                }
+            }
+
+            function getScoreScopeQueryParams() {
+                if (!currentUser) return {};
+                const params = { role: currentUser.role || '', username: currentUser.username || '' };
+                if (currentUser.role === 'Guru') {
+                    const myTasks = (globalData.penugasan || []).filter(p => String(p[0]) === String(currentUser.username) && p[1] !== 'WALI_KELAS');
+                    const classes = [...new Set(myTasks.map(p => String(p[2] || '')).filter(Boolean))];
+                    const mapels = [...new Set(myTasks.map(p => String(p[1] || '')).filter(Boolean))];
+                    if (classes.length > 0) params.classes = classes.join('|');
+                    if (mapels.length > 0) params.mapels = mapels.join('|');
+                } else if (currentUser.role === 'Wali Kelas') {
+                    const classes = [...new Set((globalData.penugasan || []).filter(p => String(p[0]) === String(currentUser.username) && p[1] === 'WALI_KELAS').map(p => String(p[2] || '')).filter(Boolean))];
+                    if (classes.length > 0) params.classes = classes.join('|');
+                }
+                return params;
+            }
+
+            async function loadDeferredActiveScores(activePeriod, legacyActive, expectedToken) {
+                setBackgroundSyncIndicator(true);
+                try {
+                    const scope = getScoreScopeQueryParams();
+                    const snap = await db.ref('__active_scores__').once('value', {
+                        periodHint: activePeriod,
+                        legacyHint: legacyActive ? '1' : '0',
+                        role: scope.role || '',
+                        username: scope.username || '',
+                        classes: scope.classes || '',
+                        mapels: scope.mapels || ''
+                    });
+                    if (scoresSyncToken !== expectedToken || !currentUser) return false;
+
+                    const payload = snap.val();
+                    if (Number(snap.apiVersion || 0) < 4 || !payload || !Array.isArray(payload.nilai)) {
+                        return await fetchDataAndInit({ silentLoading: true, preserveView: true });
+                    }
+
+                    const getNilaiId = r => (r[1] != null && r[3] != null) ? `${r[1]}_${r[3]}` : String(r[0] || '');
+                    const getPresensiId = r => r[0] != null ? String(r[0]) : '';
+                    const resolvedNilai = normalizeKeyedRowsClient(payload.nilai, getNilaiId);
+                    const resolvedPresensi = normalizeKeyedRowsClient(payload.presensi, getPresensiId);
+
+                    globalData.nilai = resolvedNilai;
+                    syncedNilaiSignatures = new Map();
+                    resolvedNilai.forEach(r => { if (Array.isArray(r) && r[0]) syncedNilaiSignatures.set(String(r[0]), JSON.stringify(r)); });
+                    globalData.presensi = resolvedPresensi;
+                    rebuildDataIndexes();
+
+                    if (dirtyNilaiMap.size > 0) {
+                        dirtyNilaiMap.forEach((rowData) => upsertNilaiRowInMemory(rowData));
+                    }
+
+                    const recoveredCount = recoverPendingLocalDrafts();
+                    if (recoveredCount > 0) {
+                        setAutosaveStatus('saving', `Menyinkronkan ${recoveredCount} nilai tertunda...`);
+                        flushDirtyNilai({ silent: true, periodKey: activePeriod });
+                    }
+
+                    scoresLoadedForPeriod = activePeriod;
+                    return true;
+                } catch (err) {
+                    if (scoresSyncToken === expectedToken && currentUser) {
+                        return await fetchDataAndInit({ silentLoading: true, preserveView: true });
+                    }
+                    return false;
+                } finally {
+                    if (scoresSyncToken === expectedToken) {
+                        scoresSyncPromise = null;
+                        setBackgroundSyncIndicator(false);
+                    }
+                }
+            }
+
+            function startDeferredActiveScoresSync(activePeriod, legacyActive) {
+                const token = ++scoresSyncToken;
+                scoresSyncPromise = loadDeferredActiveScores(activePeriod, legacyActive, token);
+                return scoresSyncPromise;
+            }
+
+            async function ensureScoresReady() {
+                if (!scoresSyncPromise) return true;
+                showLoading(true);
+                try {
+                    await scoresSyncPromise;
+                } finally {
+                    showLoading(false);
+                }
+                return true;
+            }
+
             async function hydrateAppData(rawData, apiVer, opts = {}) {
                 const data = rawData && typeof rawData === 'object' ? rawData : {};
+                const isDeferredScores = Boolean(data._scoresDeferred);
                 const cachedLogo = localStorage.getItem('app_logo') || '';
                 const settings = Object.assign({}, data.settings || {});
                 if (settings['Logo Sekolah'] === '__CACHED__' && cachedLogo) {
@@ -2228,32 +2411,36 @@
                     } catch (e) {}
                 }
                 const activePeriod = getActivePeriodKey(settings);
-                const legacyActive = isLegacyPeriodActive(settings, activePeriod);
+                const legacyActive = (typeof data._legacyActive === 'boolean') ? data._legacyActive : isLegacyPeriodActive(settings, activePeriod);
                 const getNilaiId = r => (r[1] != null && r[3] != null) ? `${r[1]}_${r[3]}` : String(r[0] || '');
                 const getPresensiId = r => r[0] != null ? String(r[0]) : '';
 
                 let resolvedNilai = [];
                 let resolvedPresensi = [];
 
-                if (Number(apiVer || 0) >= 3 || Boolean(data._activePeriod)) {
-                    resolvedNilai = normalizeKeyedRowsClient(data.nilai, getNilaiId);
-                    resolvedPresensi = normalizeKeyedRowsClient(data.presensi, getPresensiId);
-                } else {
-                    let periodNilaiRaw = (data.nilai_periode && typeof data.nilai_periode === 'object') ? data.nilai_periode[activePeriod] : undefined;
-                    let periodPresensiRaw = (data.presensi_periode && typeof data.presensi_periode === 'object') ? data.presensi_periode[activePeriod] : undefined;
-                    if (periodNilaiRaw === undefined) {
-                        const tasks = [db.ref(getActiveNilaiPath(activePeriod)).once('value').then(s => s.val()).catch(() => null)];
-                        if (!currentUser || currentUser.role !== 'Guru') {
-                            tasks.push(db.ref(getActivePresensiPath(activePeriod)).once('value').then(s => s.val()).catch(() => null));
-                        } else {
-                            tasks.push(Promise.resolve(null));
+                if (!isDeferredScores) {
+                    scoresSyncToken++;
+                    scoresSyncPromise = null;
+                    if (Number(apiVer || 0) >= 3 || Boolean(data._activePeriod)) {
+                        resolvedNilai = normalizeKeyedRowsClient(data.nilai, getNilaiId);
+                        resolvedPresensi = normalizeKeyedRowsClient(data.presensi, getPresensiId);
+                    } else {
+                        let periodNilaiRaw = (data.nilai_periode && typeof data.nilai_periode === 'object') ? data.nilai_periode[activePeriod] : undefined;
+                        let periodPresensiRaw = (data.presensi_periode && typeof data.presensi_periode === 'object') ? data.presensi_periode[activePeriod] : undefined;
+                        if (periodNilaiRaw === undefined) {
+                            const tasks = [db.ref(getActiveNilaiPath(activePeriod)).once('value').then(s => s.val()).catch(() => null)];
+                            if (!currentUser || currentUser.role !== 'Guru') {
+                                tasks.push(db.ref(getActivePresensiPath(activePeriod)).once('value').then(s => s.val()).catch(() => null));
+                            } else {
+                                tasks.push(Promise.resolve(null));
+                            }
+                            const [fetchedNilai, fetchedPresensi] = await Promise.all(tasks);
+                            periodNilaiRaw = fetchedNilai;
+                            periodPresensiRaw = fetchedPresensi;
                         }
-                        const [fetchedNilai, fetchedPresensi] = await Promise.all(tasks);
-                        periodNilaiRaw = fetchedNilai;
-                        periodPresensiRaw = fetchedPresensi;
+                        resolvedNilai = resolvePeriodRowsClient(data.nilai, periodNilaiRaw, legacyActive, getNilaiId);
+                        resolvedPresensi = resolvePeriodRowsClient(data.presensi, periodPresensiRaw, legacyActive, getPresensiId);
                     }
-                    resolvedNilai = resolvePeriodRowsClient(data.nilai, periodNilaiRaw, legacyActive, getNilaiId);
-                    resolvedPresensi = resolvePeriodRowsClient(data.presensi, periodPresensiRaw, legacyActive, getPresensiId);
                 }
 
                 globalData.settings = settings;
@@ -2265,6 +2452,10 @@
                     if (dirtyNilaiMap.size > 0) {
                         await flushDirtyNilai({ silent: true, periodKey: activePeriod });
                     }
+                    scoresSyncToken++;
+                    scoresSyncPromise = null;
+                    scoresLoadedForPeriod = '';
+                    setBackgroundSyncIndicator(false);
                     closeMobileSidebar();
                     clearGlobalSearch(true);
                     toggleMobileSearch(false);
@@ -2295,28 +2486,38 @@
                 globalData.penugasan = data.penugasan ? Object.values(data.penugasan).filter(x => x !== null) : [];
                 globalData.presensi = resolvedPresensi;
                 globalData._counts = data._counts || null;
+                scoresLoadedForPeriod = isDeferredScores ? '' : activePeriod;
 
                 applyDataToUI();
 
-                // Pulihkan & sinkronkan otomatis draft nilai lokal khusus untuk periode aktif saat ini
-                const recoveredCount = recoverPendingLocalDrafts();
-                if (recoveredCount > 0) {
-                    setAutosaveStatus('saving', `Menyinkronkan ${recoveredCount} nilai tertunda...`);
-                    flushDirtyNilai({ silent: true, periodKey: activePeriod });
+                if (!isDeferredScores) {
+                    // Pulihkan & sinkronkan otomatis draft nilai lokal khusus untuk periode aktif saat ini
+                    const recoveredCount = recoverPendingLocalDrafts();
+                    if (recoveredCount > 0) {
+                        setAutosaveStatus('saving', `Menyinkronkan ${recoveredCount} nilai tertunda...`);
+                        flushDirtyNilai({ silent: true, periodKey: activePeriod });
+                    }
                 }
 
                 if (!opts.preserveView) {
                     let currentActiveView = 'dashboard';
                     const activeMenu = document.querySelector('.sidebar-menu-item.bg-slate-800');
                     if (activeMenu) currentActiveView = activeMenu.id.replace('menu-', '');
-                    switchView(currentActiveView);
+                    await switchView(currentActiveView);
                 }
                 applyLogoUI();
                 if (!opts.silentLoading) showLoading(false);
+
+                if (isDeferredScores) {
+                    startDeferredActiveScoresSync(activePeriod, legacyActive);
+                }
                 return true;
             }
 
             async function fetchDataAndInit(opts = {}) {
+                scoresSyncToken++;
+                scoresSyncPromise = null;
+                setBackgroundSyncIndicator(false);
                 if (!opts.silentLoading) showLoading(true);
                 const cachedLogo = localStorage.getItem('app_logo') || '';
                 const hintSet = (globalData && globalData.settings && Object.keys(globalData.settings).length > 0) ? globalData.settings : latestPublicSettings;
@@ -2703,20 +2904,20 @@
                 }
             }
 
-            function jumpFromSearchResult(type, val1, val2) {
+            async function jumpFromSearchResult(type, val1, val2) {
                 hideGlobalSearchDropdowns();
                 const role = currentUser ? currentUser.role : '';
                 if (type === 'menu') {
                     clearGlobalSearch(true);
                     toggleMobileSearch(false);
-                    switchView(val1);
+                    await switchView(val1);
                     return;
                 }
                 if (type === 'siswa') {
                     const nis = val1, kelas = val2;
                     if (role === 'Guru') {
                         const task = (globalData.penugasan || []).find(p => p[0] === currentUser.username && p[1] !== 'WALI_KELAS' && p[2] === kelas);
-                        switchView('input-nilai');
+                        await switchView('input-nilai');
                         if (task) {
                             const mapelEl = document.getElementById('inputMapelGuru');
                             const kelasEl = document.getElementById('filterKelasGuru');
@@ -2725,11 +2926,11 @@
                             renderFormInputNilai();
                         }
                     } else if (role === 'Wali Kelas') {
-                        switchView('cetak-rapor');
+                        await switchView('cetak-rapor');
                         const kr = document.getElementById('filterKelasRapor');
                         if (kr) { kr.value = kelas; loadSiswaUntukRapor(); }
                     } else {
-                        switchView('kelola-siswa');
+                        await switchView('kelola-siswa');
                         switchTabSiswa('tab-siswa');
                         const fks = document.getElementById('filterKelolaSiswa');
                         if (fks) { fks.value = kelas; renderTabelSiswa(); }
@@ -2745,7 +2946,7 @@
                     toggleMobileSearch(false);
                     if (role === 'Guru') {
                         const task = (globalData.penugasan || []).find(p => p[0] === currentUser.username && p[1] !== 'WALI_KELAS' && p[2] === kelas);
-                        switchView('input-nilai');
+                        await switchView('input-nilai');
                         if (task) {
                             const mapelEl = document.getElementById('inputMapelGuru');
                             const kelasEl = document.getElementById('filterKelasGuru');
@@ -2754,7 +2955,7 @@
                             renderFormInputNilai();
                         }
                     } else {
-                        switchView('leger');
+                        await switchView('leger');
                         const kl = document.getElementById('filterKelasLeger');
                         if (kl) { kl.value = kelas; tampilkanLeger(); }
                     }
@@ -2765,11 +2966,11 @@
                     clearGlobalSearch(true);
                     toggleMobileSearch(false);
                     if (role === 'Guru') {
-                        switchView('input-nilai');
+                        await switchView('input-nilai');
                         const mapelEl = document.getElementById('inputMapelGuru');
                         if (mapelEl) { mapelEl.value = mapel; renderDropdownKelasGuru(mapel); }
                     } else if (role === 'Admin') {
-                        switchView('kelola-mapel');
+                        await switchView('kelola-mapel');
                         onGlobalSearchInput(mapel, 'jump');
                         hideGlobalSearchDropdowns();
                     }
@@ -2805,13 +3006,14 @@
             async function handleLogin(e) {
                 e.preventDefault();
                 const u = document.getElementById('username').value, p = document.getElementById('password').value;
-                showLoading(true);
+                setLoginButtonLoading(true);
                 try {
                     const cachedLogo = localStorage.getItem('app_logo') || '';
                     const res = await callAuthApi({
                         action: 'login',
                         username: u,
                         password: p,
+                        fastBoot: true,
                         includeData: true,
                         logoSig: getLogoSignature(cachedLogo)
                     });
@@ -2821,12 +3023,12 @@
                             'Pesan Maintenance': res.message || getMaintenanceMessage(latestPublicSettings)
                         });
                         updateMaintenanceBanners(latestPublicSettings);
-                        showLoading(false);
+                        setLoginButtonLoading(false);
                         showMaintenanceAlert(res.message);
                         return;
                     }
                     if (!res.success) {
-                        showLoading(false);
+                        setLoginButtonLoading(false);
                         Swal.fire({icon: 'error', title: 'Gagal', text: res.message});
                         return;
                     }
@@ -2837,13 +3039,13 @@
                             latestPublicSettings = freshSet;
                             updateMaintenanceBanners(freshSet);
                             if (isMaintenanceActive(freshSet)) {
-                                showLoading(false);
+                                setLoginButtonLoading(false);
                                 showMaintenanceAlert(getMaintenanceMessage(freshSet));
                                 return;
                             }
                         } catch (setErr) {
                             if (isMaintenanceActive(latestPublicSettings)) {
-                                showLoading(false);
+                                setLoginButtonLoading(false);
                                 showMaintenanceAlert(getMaintenanceMessage(latestPublicSettings));
                                 return;
                             }
@@ -2852,7 +3054,10 @@
                     res.username = u;
                     await loginSuccess(res, res.initialData || null, Number(res.apiVersion || 0));
                 } catch (err) {
+                    setLoginButtonLoading(false);
                     handleDbError(err);
+                } finally {
+                    setLoginButtonLoading(false);
                 }
             }
 
@@ -2868,8 +3073,9 @@
                 document.getElementById('userRoleBadge').innerText = user.role;
                 document.getElementById('userInitial').innerText = user.nama.charAt(0).toUpperCase();
                 buildMenu();
+                updateDashboardGreetingAndActions();
                 if (bootstrapData && typeof bootstrapData === 'object') {
-                    await hydrateAppData(bootstrapData, bootstrapApiVer || 3);
+                    await hydrateAppData(bootstrapData, bootstrapApiVer || 3, { silentLoading: Boolean(bootstrapData._scoresDeferred) });
                 } else {
                     await fetchDataAndInit();
                 }
@@ -2919,6 +3125,10 @@
                             await flushDirtyNilai({ silent: true });
                             showLoading(false);
                         }
+                        scoresSyncToken++;
+                        scoresSyncPromise = null;
+                        scoresLoadedForPeriod = '';
+                        setBackgroundSyncIndicator(false);
                         closeMobileSidebar();
                         clearGlobalSearch(true);
                         toggleMobileSearch(false);
@@ -2948,18 +3158,110 @@
                 });
             }
 
+            function updateDashboardGreetingAndActions() {
+                const greetBadge = document.getElementById('dashGreetingBadge');
+                const greetIcon = document.getElementById('dashGreetingIcon');
+                const greetText = document.getElementById('dashGreetingText');
+                const wrap = document.getElementById('dashQuickActionsWrap');
+                const container = document.getElementById('dashQuickActions');
+                if (!currentUser) {
+                    if (greetBadge) greetBadge.classList.add('hidden');
+                    if (wrap) wrap.classList.add('hidden');
+                    return;
+                }
+
+                const h = new Date().getHours();
+                const salam = h < 11 ? 'Selamat Pagi' : (h < 15 ? 'Selamat Siang' : (h < 18 ? 'Selamat Sore' : 'Selamat Malam'));
+                if (greetIcon) {
+                    greetIcon.className = h < 11
+                        ? 'fa-solid fa-sun text-amber-500 text-[11px]'
+                        : (h < 18 ? 'fa-solid fa-cloud-sun text-orange-500 text-[11px]' : 'fa-solid fa-moon text-indigo-500 text-[11px]');
+                }
+                if (greetText) greetText.innerText = `${salam}, ${currentUser.nama || 'Pengguna'}`;
+                if (greetBadge) greetBadge.classList.remove('hidden');
+
+                if (!wrap || !container) return;
+                const role = currentUser.role;
+                const actionsByRole = {
+                    'Guru': [
+                        { view: 'input-nilai', icon: 'fa-pen-to-square', bg: 'bg-emerald-50 text-emerald-600 border-emerald-200', title: 'Input Nilai PTS', desc: 'Isi, edit, atau unggah nilai kelas' },
+                        { view: 'ganti-password', icon: 'fa-key', bg: 'bg-indigo-50 text-indigo-600 border-indigo-200', title: 'Ganti Password', desc: 'Perbarui kata sandi akun Anda' }
+                    ],
+                    'Wali Kelas': [
+                        { view: 'presensi', icon: 'fa-user-clock', bg: 'bg-emerald-50 text-emerald-600 border-emerald-200', title: 'Presensi Kelas', desc: 'Catat sakit, izin, dan alpha siswa' },
+                        { view: 'leger', icon: 'fa-table-list', bg: 'bg-blue-50 text-blue-600 border-blue-200', title: 'Leger Kelas', desc: 'Tinjau rekap nilai per kelas' },
+                        { view: 'cetak-rapor', icon: 'fa-print', bg: 'bg-indigo-50 text-indigo-600 border-indigo-200', title: 'Cetak Rapor PTS', desc: 'Cetak rapor individual atau kelas' },
+                        { view: 'ganti-password', icon: 'fa-key', bg: 'bg-amber-50 text-amber-600 border-amber-200', title: 'Ganti Password', desc: 'Perbarui kata sandi akun Anda' }
+                    ],
+                    'Admin': [
+                        { view: 'status-penilaian', icon: 'fa-chart-line', bg: 'bg-emerald-50 text-emerald-600 border-emerald-200', title: 'Status Penilaian', desc: 'Pantau progres & unduh rekap Excel' },
+                        { view: 'leger', icon: 'fa-table-list', bg: 'bg-blue-50 text-blue-600 border-blue-200', title: 'Leger Kelas', desc: 'Lihat rekap lengkap nilai per kelas' },
+                        { view: 'cetak-rapor', icon: 'fa-print', bg: 'bg-indigo-50 text-indigo-600 border-indigo-200', title: 'Cetak Rapor PTS', desc: 'Cetak rapor PTS siap distribusi' },
+                        { view: 'pengaturan', icon: 'fa-school', bg: 'bg-amber-50 text-amber-600 border-amber-200', title: 'Profil Sekolah', desc: 'Atur semester, tahun ajaran & sistem' }
+                    ]
+                };
+                const list = actionsByRole[role] || [];
+                if (list.length === 0) {
+                    wrap.classList.add('hidden');
+                    container.innerHTML = '';
+                    return;
+                }
+                container.innerHTML = list.map(item => `
+                    <button type="button" onclick="switchView('${item.view}')" class="quick-action-btn text-left p-3.5 rounded-2xl bg-white border border-slate-200/90 flex items-center gap-3 group">
+                        <div class="w-10 h-10 rounded-xl border ${item.bg} flex items-center justify-center shrink-0">
+                            <i class="fa-solid ${item.icon} text-base"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs sm:text-[13px] font-extrabold text-slate-800 truncate">${item.title}</div>
+                            <div class="text-[11px] text-slate-500 truncate mt-0.5">${item.desc}</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-[11px] text-slate-400 group-hover:translate-x-0.5 group-hover:text-emerald-500 transition-transform shrink-0"></i>
+                    </button>
+                `).join('');
+                wrap.classList.remove('hidden');
+            }
+
             function buildMenu() {
                 const menuHtml = []; const role = currentUser.role;
-                const addMenu = (id, icon, text) => { menuHtml.push(`<a href="#" onclick="switchView('${id}')" id="menu-${id}" class="sidebar-menu-item flex items-center px-4 py-3.5 mb-1 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-all border border-transparent font-semibold text-sm"><div class="w-8 flex justify-center mr-2"><i class="fa-solid ${icon} text-lg"></i></div><span>${text}</span></a>`); };
+                const addSection = (label) => { menuHtml.push(`<div class="sidebar-section-label">${label}</div>`); };
+                const addMenu = (id, icon, text) => { menuHtml.push(`<a href="#" onclick="switchView('${id}'); return false;" id="menu-${id}" class="sidebar-menu-item flex items-center px-3.5 py-2.5 mb-1 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 hover:translate-x-0.5 transition-all border border-transparent font-semibold text-sm"><div class="w-7 flex justify-center mr-2.5"><i class="fa-solid ${icon} text-base"></i></div><span class="truncate">${text}</span></a>`); };
 
+                addSection('Utama');
                 addMenu('dashboard', 'fa-chart-pie', 'Dashboard');
-                if (role === 'Guru') { addMenu('input-nilai', 'fa-pen-to-square', 'Input Nilai PTS'); addMenu('ganti-password', 'fa-key', 'Ganti Password'); }
-                if (role === 'Wali Kelas') { addMenu('presensi', 'fa-user-clock', 'Presensi Kelas'); addMenu('leger', 'fa-table-list', 'Leger Kelas'); addMenu('cetak-rapor', 'fa-print', 'Cetak Rapor PTS'); addMenu('ganti-password', 'fa-key', 'Ganti Password'); }
-                if (role === 'Admin') { addMenu('presensi', 'fa-user-clock', 'Presensi Kelas'); addMenu('leger', 'fa-table-list', 'Leger Kelas'); addMenu('cetak-rapor', 'fa-print', 'Cetak Rapor PTS'); addMenu('status-penilaian', 'fa-chart-line', 'Status Penilaian'); addMenu('penugasan', 'fa-chalkboard-user', 'Pembagian Tugas'); addMenu('pengaturan', 'fa-school', 'Profil Sekolah'); addMenu('kelola-user', 'fa-users-gear', 'Kelola Pengguna'); addMenu('kelola-siswa', 'fa-user-graduate', 'Data Siswa & Kelas'); addMenu('kelola-mapel', 'fa-book', 'Mata Pelajaran'); addMenu('ganti-password', 'fa-key', 'Ganti Password'); }
+                if (role === 'Guru') {
+                    addSection('Penilaian & Akun');
+                    addMenu('input-nilai', 'fa-pen-to-square', 'Input Nilai PTS');
+                    addMenu('ganti-password', 'fa-key', 'Ganti Password');
+                }
+                if (role === 'Wali Kelas') {
+                    addSection('Wali Kelas & Akun');
+                    addMenu('presensi', 'fa-user-clock', 'Presensi Kelas');
+                    addMenu('leger', 'fa-table-list', 'Leger Kelas');
+                    addMenu('cetak-rapor', 'fa-print', 'Cetak Rapor PTS');
+                    addMenu('ganti-password', 'fa-key', 'Ganti Password');
+                }
+                if (role === 'Admin') {
+                    addSection('Akademik');
+                    addMenu('presensi', 'fa-user-clock', 'Presensi Kelas');
+                    addMenu('leger', 'fa-table-list', 'Leger Kelas');
+                    addMenu('cetak-rapor', 'fa-print', 'Cetak Rapor PTS');
+                    addMenu('status-penilaian', 'fa-chart-line', 'Status Penilaian');
+                    addSection('Manajemen & Akun');
+                    addMenu('penugasan', 'fa-chalkboard-user', 'Pembagian Tugas');
+                    addMenu('pengaturan', 'fa-school', 'Profil Sekolah');
+                    addMenu('kelola-user', 'fa-users-gear', 'Kelola Pengguna');
+                    addMenu('kelola-siswa', 'fa-user-graduate', 'Data Siswa & Kelas');
+                    addMenu('kelola-mapel', 'fa-book', 'Mata Pelajaran');
+                    addMenu('ganti-password', 'fa-key', 'Ganti Password');
+                }
                 document.getElementById('sidebarMenu').innerHTML = menuHtml.join('');
             }
 
-            function switchView(viewId) {
+            async function switchView(viewId) {
+                const scoreDependentViews = ['input-nilai', 'presensi', 'leger', 'cetak-rapor', 'status-penilaian'];
+                if (scoreDependentViews.includes(viewId) && scoresSyncPromise) {
+                    await ensureScoresReady();
+                }
                 if (viewId !== 'input-nilai' && dirtyNilaiMap.size > 0) {
                     flushDirtyNilai({ silent: true });
                 }
@@ -2971,6 +3273,7 @@
                 const titles = { 'dashboard': 'Dashboard Sistem', 'input-nilai': 'Input Nilai Siswa', 'presensi': 'Input Presensi Siswa', 'leger': 'Leger Nilai Kelas', 'cetak-rapor': 'Cetak Dokumen Rapor', 'status-penilaian': 'Status Penilaian Guru', 'penugasan': 'Manajemen Pembagian Tugas', 'pengaturan': 'Pengaturan Identitas Sekolah', 'kelola-user': 'Manajemen Akun Pengguna', 'kelola-siswa': 'Manajemen Data Siswa & Kelas', 'kelola-mapel': 'Manajemen Mata Pelajaran', 'ganti-password': 'Ganti Password Akun' };
                 document.getElementById('pageTitle').innerText = titles[viewId] || 'E-Rapor';
 
+                if(viewId === 'dashboard') updateDashboardGreetingAndActions();
                 if(viewId === 'input-nilai') initViewInputNilai(); if(viewId === 'presensi') initViewPresensi(); if(viewId === 'pengaturan') initViewPengaturan(); if(viewId === 'kelola-user') initViewKelolaUser(); if(viewId === 'kelola-siswa') initViewKelolaSiswa(); if(viewId === 'kelola-mapel') initViewKelolaMapel(); if(viewId === 'status-penilaian') initViewStatusPenilaian(); if(viewId === 'penugasan') initViewPenugasan();
                 closeMobileSidebar();
                 hideGlobalSearchDropdowns();
@@ -4766,6 +5069,9 @@
                     if (lgLogo) { lgLogo.src = cachedLogo; lgLogo.classList.remove('hidden'); lgLogo.style.display = 'block'; }
                     if (lgIcon) { lgIcon.classList.add('hidden'); lgIcon.style.display = 'none'; }
                 }
+
+                // Warmup silent instance /api/auth sejak halaman login dibuka agar bebas cold-start saat klik Masuk ke Sistem
+                fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ping' }) }).catch(() => {});
 
                 db.ref('settings').once('value', { logoSig: getLogoSignature(cachedLogo || '') }).then((snapshot) => {
                     const set = snapshot.val() || {};
