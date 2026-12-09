@@ -51,6 +51,22 @@ async function getUsersFromFirebase(baseUrl, secret) {
 }
 
 /**
+ * Mengambil pengaturan aplikasi dari node /settings di Firebase (untuk cek Mode Maintenance).
+ */
+async function getSettingsFromFirebase(baseUrl, secret) {
+  try {
+    const url = `${baseUrl}settings.json?auth=${encodeURIComponent(secret)}`;
+    const res = await fetchWithRetry(url, { method: "GET" });
+    if (!res.ok) return {};
+    const text = await res.text();
+    const parsed = text ? JSON.parse(text) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (err) {
+    return {};
+  }
+}
+
+/**
  * Menyimpan daftar user terbaru ke node /users di Firebase.
  */
 async function saveUsersToFirebase(baseUrl, secret, users) {
@@ -77,10 +93,12 @@ module.exports = async function handler(req, res) {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     const action = body.action;
 
-    let users = await getUsersFromFirebase(baseUrl, secret);
-
-    // 1. VERIFIKASI LOGIN
+    // 1. VERIFIKASI LOGIN (cek kredensial sekaligus status Mode Maintenance secara paralel)
     if (action === "login") {
+      const [users, settings] = await Promise.all([
+        getUsersFromFirebase(baseUrl, secret),
+        getSettingsFromFirebase(baseUrl, secret)
+      ]);
       const username = String(body.username || "");
       const password = String(body.password || "");
 
@@ -89,9 +107,24 @@ module.exports = async function handler(req, res) {
       );
 
       if (found) {
+        const role = String(found[3] || "");
+        const isMaintenance =
+          String((settings && settings["Mode Maintenance"]) || "").trim().toLowerCase() === "aktif";
+
+        if (isMaintenance && role !== "Admin") {
+          const customMsg = String((settings && settings["Pesan Maintenance"]) || "").trim();
+          return res.status(200).json({
+            success: false,
+            maintenance: true,
+            message:
+              customMsg ||
+              "Aplikasi E-Rapor Tengah Semester sedang dalam pemeliharaan sistem untuk peningkatan layanan. Mohon maaf atas ketidaknyamanannya, silakan coba kembali beberapa saat lagi."
+          });
+        }
+
         return res.status(200).json({
           success: true,
-          role: String(found[3] || ""),
+          role: role,
           nama: String(found[4] || "")
         });
       }
@@ -101,6 +134,8 @@ module.exports = async function handler(req, res) {
         message: "Username atau password salah!"
       });
     }
+
+    let users = await getUsersFromFirebase(baseUrl, secret);
 
     // 2. TAMBAH / EDIT / HAPUS USER
     if (action === "simpanUser") {
