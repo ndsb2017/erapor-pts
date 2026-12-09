@@ -66,6 +66,232 @@ async function getSettingsFromFirebase(baseUrl, secret) {
   }
 }
 
+async function fetchNodeJson(baseUrl, secret, nodePath) {
+  const clean = String(nodePath || "").replace(/^\/+|\/+$/g, "");
+  const url = `${baseUrl}${clean}.json?auth=${encodeURIComponent(secret)}`;
+  const res = await fetchWithRetry(url, { method: "GET" });
+  const text = await res.text();
+  if (!res.ok) {
+    throw new Error(`Gagal membaca Firebase (${clean || "/"}, HTTP ${res.status}): ${text}`);
+  }
+  const trimmed = (text || "").trim();
+  if (!trimmed || trimmed === "null") return null;
+  return JSON.parse(trimmed);
+}
+
+function getLogoSignature(logoStr) {
+  if (!logoStr || typeof logoStr !== "string" || logoStr.length < 50) return "";
+  return `${logoStr.length}_${logoStr.slice(0, 24)}_${logoStr.slice(-24)}`;
+}
+
+function toArraySafe(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.filter((x) => x !== null && x !== undefined);
+  if (typeof raw === "object") return Object.values(raw).filter((x) => x !== null && x !== undefined);
+  return [];
+}
+
+function normalizeKeyedRows(raw, getId) {
+  if (!raw) return [];
+  const map = new Map();
+  if (Array.isArray(raw)) {
+    for (let i = 0; i < raw.length; i++) {
+      const row = raw[i];
+      if (!Array.isArray(row)) continue;
+      const id = getId(row);
+      if (id) map.set(id, row);
+    }
+    return Array.from(map.values());
+  }
+  if (typeof raw === "object") {
+    const keys = Object.keys(raw);
+    const numericKeys = [];
+    const stringKeys = [];
+    for (let i = 0; i < keys.length; i++) {
+      if (/^\d+$/.test(keys[i])) numericKeys.push(keys[i]);
+      else stringKeys.push(keys[i]);
+    }
+    numericKeys.sort((a, b) => Number(a) - Number(b));
+    for (let i = 0; i < numericKeys.length; i++) {
+      const row = raw[numericKeys[i]];
+      if (!Array.isArray(row)) continue;
+      const id = getId(row);
+      if (id) map.set(id, row);
+    }
+    for (let i = 0; i < stringKeys.length; i++) {
+      const row = raw[stringKeys[i]];
+      if (!Array.isArray(row)) continue;
+      const id = getId(row);
+      if (id) map.set(id, row);
+    }
+    return Array.from(map.values());
+  }
+  return [];
+}
+
+function makePeriodKey(tahunAjaran, semester) {
+  const taRaw = String(tahunAjaran || "default").trim();
+  const smtRaw = String(semester || "Ganjil").trim();
+  const cleanTa = taRaw.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "default";
+  const cleanSmt = smtRaw.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "Ganjil";
+  return `${cleanTa}_${cleanSmt}`;
+}
+
+function isLegacyPeriodActive(settings, activePeriod) {
+  const set = settings && typeof settings === "object" ? settings : {};
+  const legacyOwner = String(set["Periode_Legacy_Nilai"] || "").trim();
+  if (legacyOwner) return legacyOwner === activePeriod;
+  const smt = String(set["Semester"] || "Ganjil").trim().toLowerCase();
+  return smt === "ganjil";
+}
+
+function resolvePeriodRows(legacyRaw, periodRaw, legacyActive, getId) {
+  const map = new Map();
+  if (legacyActive && legacyRaw) {
+    const legacyList = normalizeKeyedRows(legacyRaw, getId);
+    for (let i = 0; i < legacyList.length; i++) {
+      const id = getId(legacyList[i]);
+      if (id) map.set(id, legacyList[i]);
+    }
+  }
+  if (periodRaw) {
+    const periodList = normalizeKeyedRows(periodRaw, getId);
+    for (let i = 0; i < periodList.length; i++) {
+      const id = getId(periodList[i]);
+      if (id) map.set(id, periodList[i]);
+    }
+  }
+  return Array.from(map.values());
+}
+
+/**
+ * Mengambil data awal pasca-login langsung dalam 1 request login (memangkas 2 roundtrip server!).
+ */
+async function buildBootstrapData(baseUrl, secret, users, rawSettings, role, username, logoSig) {
+  const settings = Object.assign({}, rawSettings || {});
+  if (logoSig && settings["Logo Sekolah"] && getLogoSignature(settings["Logo Sekolah"]) === logoSig) {
+    settings["Logo Sekolah"] = "__CACHED__";
+  }
+
+  const activePeriod = makePeriodKey(settings["Tahun Ajaran"], settings["Semester"]);
+  const legacyActive = isLegacyPeriodActive(settings, activePeriod);
+  const isGuru = role === "Guru";
+
+  const jobs = {
+    siswa: fetchNodeJson(baseUrl, secret, "siswa"),
+    mapel: fetchNodeJson(baseUrl, secret, "mapel"),
+    kelas: fetchNodeJson(baseUrl, secret, "kelas"),
+    penugasan: fetchNodeJson(baseUrl, secret, "penugasan"),
+    periodNilai: fetchNodeJson(baseUrl, secret, `nilai_periode/${activePeriod}`)
+  };
+  if (!isGuru) jobs.periodPresensi = fetchNodeJson(baseUrl, secret, `presensi_periode/${activePeriod}`);
+  if (legacyActive) {
+    jobs.legacyNilai = fetchNodeJson(baseUrl, secret, "nilai");
+    if (!isGuru) jobs.legacyPresensi = fetchNodeJson(baseUrl, secret, "presensi");
+  }
+
+  const keys = Object.keys(jobs);
+  const vals = await Promise.all(keys.map((k) => jobs[k]));
+  const fetched = {};
+  for (let i = 0; i < keys.length; i++) fetched[keys[i]] = vals[i];
+
+  const allSiswa = toArraySafe(fetched.siswa).filter(Array.isArray);
+  const allMapel = toArraySafe(fetched.mapel).filter(Array.isArray);
+  const allKelas = toArraySafe(fetched.kelas);
+  const allPenugasan = toArraySafe(fetched.penugasan).filter(Array.isArray);
+  const allNilai = resolvePeriodRows(
+    legacyActive ? fetched.legacyNilai : null,
+    fetched.periodNilai,
+    legacyActive,
+    (r) => (r[1] != null && r[3] != null ? `${r[1]}_${r[3]}` : String(r[0] || ""))
+  );
+  const allPresensi = isGuru
+    ? []
+    : resolvePeriodRows(
+        legacyActive ? fetched.legacyPresensi : null,
+        fetched.periodPresensi,
+        legacyActive,
+        (r) => (r[0] != null ? String(r[0]) : "")
+      );
+
+  let manualClasses = [];
+  try {
+    if (settings["Daftar_Kelas_Manual"]) manualClasses = JSON.parse(settings["Daftar_Kelas_Manual"]);
+  } catch (e) {}
+  const counts = {
+    siswa: allSiswa.length,
+    kelas: new Set([...allKelas, ...manualClasses]).size,
+    mapel: allMapel.length
+  };
+
+  if (role === "Guru" && username) {
+    const uStr = String(username);
+    const myTasks = allPenugasan.filter((p) => String(p[0]) === uStr && p[1] !== "WALI_KELAS");
+    const myClasses = new Set(myTasks.map((p) => String(p[2])));
+    const myMapels = new Set(myTasks.map((p) => String(p[1])));
+    const myPairs = new Set(myTasks.map((p) => `${p[2]}||${p[1]}`));
+    const filteredPenugasan = allPenugasan.filter(
+      (p) => (String(p[0]) === uStr && p[1] !== "WALI_KELAS") || (p[1] === "WALI_KELAS" && myClasses.has(String(p[2])))
+    );
+    const safeUsers = users.map((u) => ["", u[1] || "", "", u[3] || "", u[4] || "", ""]);
+    const filteredSiswa = allSiswa.filter((s) => myClasses.has(String(s[2])));
+    const mySiswaNis = new Set(filteredSiswa.map((s) => String(s[0])));
+    const filteredNilai = allNilai.filter(
+      (n) => myPairs.has(`${n[2]}||${n[3]}`) || (mySiswaNis.has(String(n[1])) && myMapels.has(String(n[3])))
+    );
+    return {
+      settings,
+      users: safeUsers,
+      siswa: filteredSiswa,
+      mapel: allMapel,
+      nilai: filteredNilai,
+      kelas: allKelas,
+      penugasan: filteredPenugasan,
+      presensi: [],
+      _counts: counts,
+      _activePeriod: activePeriod
+    };
+  }
+
+  if (role === "Wali Kelas" && username) {
+    const uStr = String(username);
+    const myClasses = new Set(
+      allPenugasan.filter((p) => String(p[0]) === uStr && p[1] === "WALI_KELAS").map((p) => String(p[2]))
+    );
+    const safeUsers = users.map((u) => ["", u[1] || "", "", u[3] || "", u[4] || "", ""]);
+    const filteredSiswa = allSiswa.filter((s) => myClasses.has(String(s[2])));
+    const myNis = new Set(filteredSiswa.map((s) => String(s[0])));
+    const filteredNilai = allNilai.filter((n) => myClasses.has(String(n[2])) || myNis.has(String(n[1])));
+    const filteredPresensi = allPresensi.filter((p) => myNis.has(String(p[0])));
+    const filteredPenugasan = allPenugasan.filter((p) => myClasses.has(String(p[2])));
+    return {
+      settings,
+      users: safeUsers,
+      siswa: filteredSiswa,
+      mapel: allMapel,
+      nilai: filteredNilai,
+      kelas: allKelas,
+      penugasan: filteredPenugasan,
+      presensi: filteredPresensi,
+      _counts: counts,
+      _activePeriod: activePeriod
+    };
+  }
+
+  return {
+    settings,
+    users,
+    siswa: allSiswa,
+    mapel: allMapel,
+    nilai: allNilai,
+    kelas: allKelas,
+    penugasan: allPenugasan,
+    presensi: allPresensi,
+    _counts: counts,
+    _activePeriod: activePeriod
+  };
+}
+
 /**
  * Menyimpan daftar user terbaru ke node /users di Firebase.
  */
@@ -122,11 +348,31 @@ module.exports = async function handler(req, res) {
           });
         }
 
-        return res.status(200).json({
+        const responsePayload = {
           success: true,
           role: role,
-          nama: String(found[4] || "")
-        });
+          nama: String(found[4] || ""),
+          maintenanceChecked: true,
+          apiVersion: 3
+        };
+
+        if (body.includeData) {
+          try {
+            responsePayload.initialData = await buildBootstrapData(
+              baseUrl,
+              secret,
+              users,
+              settings,
+              role,
+              username,
+              String(body.logoSig || "")
+            );
+          } catch (bootErr) {
+            // Jika bootstrap gagal, client otomatis fallback ke fetchDataAndInit()
+          }
+        }
+
+        return res.status(200).json(responsePayload);
       }
 
       return res.status(200).json({
